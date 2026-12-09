@@ -7,6 +7,7 @@ import {
   useAppStore,
 } from '../../store/appStore';
 import { Employee } from '../../types';
+import { QrScannerModal } from '../QrScannerModal';
 
 interface EmployeePunchViewProps {
   employee: Employee;
@@ -59,9 +60,12 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
 
   const [submittingExt, setSubmittingExt] = useState(false);
 
-  const handleConfirmQr = async () => {
+  const handleVerifiedQr = async (scannedToken: string) => {
     if (!qrModal) return;
-    await employeePunchQr(employee.id, qrModal);
+    const res = await employeePunchQr(employee.id, qrModal, scannedToken);
+    if (!res.ok) {
+      throw new Error(res.error || 'El código QR no es válido o ya expiró.');
+    }
     setQrModal(null);
   };
 
@@ -559,56 +563,14 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
         </div>
       )}
 
-      {/* QR Confirmation Modal */}
+      {/* Real Live Camera QR Scanner Modal */}
       {qrModal && (
-        <div
-          className="fixed inset-0 z-30 bg-light-scrim/50 flex items-end justify-center p-gutter-md"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-qr-title"
-        >
-          <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-            <header className="flex items-center justify-between gap-gutter-sm">
-              <h2 id="modal-qr-title" className="font-headline text-headline-md text-light-on-surface">
-                Validar código QR del taller
-              </h2>
-              <button
-                type="button"
-                onClick={() => setQrModal(null)}
-                aria-label="Cerrar panel"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface"
-              >
-                <span className="material-symbols-outlined text-title-md">close</span>
-              </button>
-            </header>
-            <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col items-center text-center gap-gutter-sm">
-              <span
-                className="material-symbols-outlined text-display-lg-mobile text-light-primary"
-                aria-hidden="true"
-              >
-                qr_code_scanner
-              </span>
-              <p className="font-body text-title-md text-light-on-surface">
-                Apunta al QR dinámico del taller
-              </p>
-              <p className="font-mono text-mono-sm text-light-primary tabular-nums">
-                {workshopQrToken}
-              </p>
-              <p className="font-body text-body-sm text-light-on-surface-variant">
-                El servidor validará tu sesión y registrará la hora oficial de Colombia.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleConfirmQr}
-              className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 min-h-[48px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container"
-            >
-              <span>
-                {qrModal === 'SALIDA' ? 'Confirmar salida QR' : 'Confirmar entrada QR'}
-              </span>
-            </button>
-          </div>
-        </div>
+        <QrScannerModal
+          action={qrModal}
+          expectedToken={workshopQrToken}
+          onClose={() => setQrModal(null)}
+          onVerified={handleVerifiedQr}
+        />
       )}
     </>
   );

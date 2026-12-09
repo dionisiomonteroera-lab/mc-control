@@ -559,7 +559,11 @@ interface AppContextValue extends PersistedState {
   }) => Promise<void>;
   updateOvertimeStatus: (id: string, status: 'Aprobada' | 'Rechazada') => Promise<void>;
   regenerateQrToken: () => Promise<void>;
-  employeePunchQr: (employeeId: string, action: 'ENTRADA' | 'SALIDA') => Promise<void>;
+  employeePunchQr: (
+    employeeId: string,
+    action: 'ENTRADA' | 'SALIDA',
+    scannedToken?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   employeePunchExternal: (
     employeeId: string,
     action: 'ENTRADA' | 'SALIDA',
@@ -2085,9 +2089,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const employeePunchQr = async (employeeId: string, action: 'ENTRADA' | 'SALIDA') => {
+  const employeePunchQr: AppContextValue['employeePunchQr'] = async (
+    employeeId,
+    action,
+    scannedToken
+  ) => {
     const emp = state.employees.find((e) => e.id === employeeId);
-    if (!emp) return;
+    if (!emp) return { ok: false, error: 'Empleado no encontrado.' };
+
+    if (
+      typeof scannedToken === 'string' &&
+      scannedToken.trim().toUpperCase() !== state.workshopQrToken.trim().toUpperCase()
+    ) {
+      return {
+        ok: false,
+        error: 'El código QR escaneado no coincide con el token vigente del taller.',
+      };
+    }
+
     const timeLabel = formatColombiaTime(new Date());
     const isEntry = action === 'ENTRADA';
     const eventId = makeId('ev');
@@ -2100,7 +2119,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       employeeName: emp.shortName.slice(0, 120),
       type: isEntry ? 'ENTRADA_QR' : 'SALIDA_QR',
       title: isEntry ? 'Entrada QR • Sesión abierta' : 'Salida QR • Sesión cerrada',
-      subtitle: isEntry ? 'Taller Principal • Validada por servidor' : `Cerrada • ${timeLabel}`,
+      subtitle: isEntry ? 'Taller Principal • Validada por QR' : `Cerrada • ${timeLabel}`,
       timeLabel,
       dateLabel: 'Hoy',
       project: emp.projectLabel || 'Taller Principal',
@@ -2132,6 +2151,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `employees/${employeeId}`);
+      return { ok: false, error: 'No se pudo guardar la marcación QR en el servidor.' };
     }
 
     await writeAudit(
@@ -2140,6 +2160,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       'Asistencia',
       `Marcación QR validada a las ${timeLabel}.`
     );
+
+    return { ok: true };
   };
 
   const employeePunchExternal: AppContextValue['employeePunchExternal'] = async (

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import { formatMinutesAsHours, useAppStore } from '../../store/appStore';
 import { AdminSection, Employee } from '../../types';
 
@@ -22,16 +23,50 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
 
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [qrOpen, setQrOpen] = useState(false);
-  const [qrSeconds, setQrSeconds] = useState(285); // 04:45
+  const [qrSeconds, setQrSeconds] = useState(300); // 05:00
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [qrCopied, setQrCopied] = useState(false);
   const [seeding, setSeeding] = useState(false);
+
+  const regenerateQrRef = useRef(regenerateQrToken);
+  regenerateQrRef.current = regenerateQrToken;
 
   useEffect(() => {
     if (!qrOpen) return;
     const id = setInterval(() => {
-      setQrSeconds((prev) => (prev <= 1 ? 300 : prev - 1));
+      setQrSeconds((prev) => (prev <= 0 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(id);
   }, [qrOpen]);
+
+  useEffect(() => {
+    if (!qrOpen || qrSeconds > 0) return;
+    setQrSeconds(300);
+    void regenerateQrRef.current();
+  }, [qrOpen, qrSeconds]);
+
+  useEffect(() => {
+    if (!qrOpen || !workshopQrToken) return;
+    let active = true;
+    QRCode.toDataURL(workshopQrToken, {
+      width: 280,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#111827',
+        light: '#FFFFFF',
+      },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [qrOpen, workshopQrToken]);
 
   const totalEmployees = employees.length;
   const activeTodayCount = employees.filter(
@@ -519,17 +554,48 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
               </button>
             </header>
 
-            <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-xl flex flex-col items-center gap-gutter-sm">
-              <div className="w-36 h-36 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center">
-                <span className="material-symbols-outlined text-[96px] text-light-primary" aria-hidden="true">
-                  qr_code_2
-                </span>
+            <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col items-center gap-gutter-sm">
+              <div className="p-3 rounded-md bg-white border border-light-outline-variant shadow-xs flex items-center justify-center">
+                {qrDataUrl ? (
+                  <img
+                    src={qrDataUrl}
+                    alt={`Código QR del taller ${workshopQrToken}`}
+                    className="w-52 h-52 object-contain"
+                  />
+                ) : (
+                  <div className="w-52 h-52 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[96px] text-light-primary" aria-hidden="true">
+                      qr_code_2
+                    </span>
+                  </div>
+                )}
               </div>
-              <p className="font-mono text-mono-sm text-light-on-surface tabular-nums">
-                {workshopQrToken}
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="font-mono text-mono-sm text-light-on-surface tabular-nums">
+                  {workshopQrToken}
+                </p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(workshopQrToken);
+                      setQrCopied(true);
+                      setTimeout(() => setQrCopied(false), 1800);
+                    } catch {
+                      // Clipboard optional
+                    }
+                  }}
+                  aria-label="Copiar código QR"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-label-sm text-light-on-surface-variant hover:text-light-on-surface"
+                >
+                  <span className="material-symbols-outlined text-body-sm" aria-hidden="true">
+                    {qrCopied ? 'check' : 'content_copy'}
+                  </span>
+                  <span>{qrCopied ? 'Copiado' : 'Copiar'}</span>
+                </button>
+              </div>
               <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                Vence en {formatCountdown(qrSeconds)} • Validación firmada en servidor
+                Vence en {formatCountdown(qrSeconds)} • Escaneable desde la app del empleado
               </p>
             </div>
 
