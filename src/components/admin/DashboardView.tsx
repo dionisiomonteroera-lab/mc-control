@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { formatMinutesAsHours, useAppStore } from '../../store/appStore';
 import { AdminSection, Employee } from '../../types';
@@ -23,35 +23,18 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
 
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [qrOpen, setQrOpen] = useState(false);
-  const [qrSeconds, setQrSeconds] = useState(300); // 05:00
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [qrCopied, setQrCopied] = useState(false);
+  const [confirmRegenerateQr, setConfirmRegenerateQr] = useState(false);
   const [seeding, setSeeding] = useState(false);
-
-  const regenerateQrRef = useRef(regenerateQrToken);
-  regenerateQrRef.current = regenerateQrToken;
-
-  useEffect(() => {
-    if (!qrOpen) return;
-    const id = setInterval(() => {
-      setQrSeconds((prev) => (prev <= 0 ? 0 : prev - 1));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [qrOpen]);
-
-  useEffect(() => {
-    if (!qrOpen || qrSeconds > 0) return;
-    setQrSeconds(300);
-    void regenerateQrRef.current();
-  }, [qrOpen, qrSeconds]);
 
   useEffect(() => {
     if (!qrOpen || !workshopQrToken) return;
     let active = true;
     QRCode.toDataURL(workshopQrToken, {
-      width: 280,
+      width: 560,
       margin: 2,
-      errorCorrectionLevel: 'M',
+      errorCorrectionLevel: 'H',
       color: {
         dark: '#111827',
         light: '#FFFFFF',
@@ -67,6 +50,18 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
       active = false;
     };
   }, [qrOpen, workshopQrToken]);
+
+  const handlePrintQr = () => {
+    if (!qrDataUrl) return;
+    document.body.classList.add('printing-qr-poster');
+    const cleanup = () => {
+      document.body.classList.remove('printing-qr-poster');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 1500);
+  };
 
   const totalEmployees = employees.length;
   const activeTodayCount = employees.filter(
@@ -95,14 +90,6 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
   };
 
   const filteredEmployees = employees.filter(matchesFilter);
-
-  const formatCountdown = (secs: number) => {
-    const m = Math.floor(secs / 60)
-      .toString()
-      .padStart(2, '0');
-    const s = (secs % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
-  };
 
   const renderStatusBadge = (emp: Employee) => {
     if (emp.attendanceStatus === 'En turno') {
@@ -531,7 +518,7 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
         </div>
       </div>
 
-      {/* Dynamic Workshop QR Modal */}
+      {/* Single Permanent Printable Workshop QR Modal */}
       {qrOpen && (
         <div
           className="fixed inset-0 z-30 bg-light-scrim/50 flex items-center justify-center p-gutter-md"
@@ -539,14 +526,22 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
           aria-modal="true"
           aria-labelledby="modal-qr-admin-title"
         >
-          <div className="w-full max-w-sm rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md text-center">
+          <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md text-center">
             <header className="flex items-center justify-between gap-gutter-sm">
-              <h2 id="modal-qr-admin-title" className="font-headline text-headline-md text-light-on-surface">
-                QR dinámico del taller
-              </h2>
+              <div className="text-left">
+                <h2 id="modal-qr-admin-title" className="font-headline text-headline-md text-light-on-surface">
+                  QR único del taller
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Código fijo permanente • Listo para imprimir
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setQrOpen(false)}
+                onClick={() => {
+                  setConfirmRegenerateQr(false);
+                  setQrOpen(false);
+                }}
                 aria-label="Cerrar panel"
                 className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container"
               >
@@ -560,16 +555,17 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
                   <img
                     src={qrDataUrl}
                     alt={`Código QR del taller ${workshopQrToken}`}
-                    className="w-52 h-52 object-contain"
+                    className="w-56 h-56 object-contain"
                   />
                 ) : (
-                  <div className="w-52 h-52 flex items-center justify-center">
+                  <div className="w-56 h-56 flex items-center justify-center">
                     <span className="material-symbols-outlined text-[96px] text-light-primary" aria-hidden="true">
                       qr_code_2
                     </span>
                   </div>
                 )}
               </div>
+
               <div className="flex items-center gap-2">
                 <p className="font-mono text-mono-sm text-light-on-surface tabular-nums">
                   {workshopQrToken}
@@ -594,23 +590,106 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
                   <span>{qrCopied ? 'Copiado' : 'Copiar'}</span>
                 </button>
               </div>
-              <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                Vence en {formatCountdown(qrSeconds)} • Escaneable desde la app del empleado
+
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Este QR no vence. Imprímelo y colócalo en un lugar visible para que los empleados registren su entrada y salida con la cámara.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                regenerateQrToken();
-                setQrSeconds(300);
-              }}
-              className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container"
-            >
-              <span className="material-symbols-outlined text-title-md">refresh</span>
-              <span>Regenerar token QR</span>
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+              <button
+                type="button"
+                disabled={!qrDataUrl}
+                onClick={handlePrintQr}
+                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-title-md">print</span>
+                <span>Imprimir QR</span>
+              </button>
+
+              <a
+                href={qrDataUrl || '#'}
+                download={`QR-Taller-${workshopQrToken}.png`}
+                aria-disabled={!qrDataUrl}
+                className={`inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-label-lg hover:bg-light-surface-container ${
+                  !qrDataUrl ? 'pointer-events-none opacity-50' : ''
+                }`}
+              >
+                <span className="material-symbols-outlined text-title-md text-light-primary">download</span>
+                <span>Descargar PNG</span>
+              </a>
+            </div>
+
+            {!confirmRegenerateQr ? (
+              <button
+                type="button"
+                onClick={() => setConfirmRegenerateQr(true)}
+                className="font-body text-label-sm text-light-on-surface-variant hover:text-light-on-surface underline self-center"
+              >
+                Cambiar código QR (solo si deseas invalidar el impreso actual)
+              </button>
+            ) : (
+              <div className="rounded bg-light-error-container/40 border border-light-error/30 p-gutter-sm flex flex-col gap-2">
+                <p className="font-body text-body-sm text-light-on-surface">
+                  Si generas un nuevo código, el cartel QR impreso anterior dejará de funcionar.
+                </p>
+                <div className="flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRegenerateQr(false)}
+                    className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-label-sm"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void regenerateQrToken();
+                      setConfirmRegenerateQr(false);
+                    }}
+                    className="px-3 py-1.5 rounded bg-light-error text-light-on-error font-body text-label-sm"
+                  >
+                    Sí, generar nuevo QR
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
+
+          {/* Dedicated Printable Poster (only visible during window.print via body.printing-qr-poster) */}
+          {qrDataUrl && (
+            <div id="qr-print-poster" className="hidden">
+              <div className="max-w-lg w-full border-4 border-[#004548] rounded-2xl p-8 flex flex-col items-center text-center gap-5 bg-white text-[#191C1C]">
+                <div>
+                  <p className="font-headline text-3xl font-bold text-[#004548]">
+                    Maderacolor&apos;s Carpintería
+                  </p>
+                  <p className="font-body text-lg font-medium text-[#3F4949] mt-1">
+                    Control de Asistencia — Taller Principal
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl border-2 border-[#BEC8C9] bg-white">
+                  <img
+                    src={qrDataUrl}
+                    alt={`Código QR para imprimir ${workshopQrToken}`}
+                    className="w-72 h-72 object-contain"
+                  />
+                </div>
+
+                <p className="font-mono text-base font-semibold tracking-wider text-[#191C1C]">
+                  {workshopQrToken}
+                </p>
+
+                <div className="w-full rounded-lg bg-[#F2F4F4] p-4 text-left font-body text-sm text-[#191C1C] flex flex-col gap-1">
+                  <p className="font-semibold text-[#004548]">Instrucciones para empleados:</p>
+                  <p>1. Ingresa a tu cuenta en la app de Maderacolor&apos;s.</p>
+                  <p>2. Toca &ldquo;Registrar entrada QR&rdquo; o &ldquo;Registrar salida QR&rdquo;.</p>
+                  <p>3. Apunta la cámara de tu celular a este código QR.</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </>

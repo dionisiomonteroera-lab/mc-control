@@ -180,4 +180,25 @@
   .no-print {
     display: none !important;
   }
+
+  body.printing-qr-poster * {
+    visibility: hidden !important;
+  }
+
+  body.printing-qr-poster #qr-print-poster,
+  body.printing-qr-poster #qr-print-poster * {
+    visibility: visible !important;
+  }
+
+  body.printing-qr-poster #qr-print-poster {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #ffffff !important;
+    padding: 32px !important;
+    z-index: 9999 !important;
+  }
 }

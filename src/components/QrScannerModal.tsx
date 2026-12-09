@@ -8,6 +8,14 @@ interface QrScannerModalProps {
   onVerified: (scannedToken: string) => Promise<void>;
 }
 
+interface NativeBarcodeDetector {
+  detect(source: ImageBitmapSource): Promise<Array<{ rawValue?: string }>>;
+}
+
+interface BarcodeDetectorCtor {
+  new (options?: { formats?: string[] }): NativeBarcodeDetector;
+}
+
 function extractQrToken(rawValue: string): string {
   const trimmed = rawValue.trim();
   if (!trimmed) return '';
@@ -48,6 +56,7 @@ export function QrScannerModal({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const verifyingRef = useRef(false);
+  const detectorRef = useRef<NativeBarcodeDetector | null>(null);
   const lastInvalidRef = useRef<{ value: string; at: number }>({ value: '', at: 0 });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -55,12 +64,24 @@ export function QrScannerModal({
   const [cameraError, setCameraError] = useState('');
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
+  const [retryNonce, setRetryNonce] = useState(0);
   const [scanError, setScanError] = useState('');
   const [verifiedToken, setVerifiedToken] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const [manualOpen, setManualOpen] = useState(false);
   const [manualCode, setManualCode] = useState('');
+
+  useEffect(() => {
+    const ctor = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
+    if (ctor) {
+      try {
+        detectorRef.current = new ctor({ formats: ['qr_code'] });
+      } catch {
+        detectorRef.current = null;
+      }
+    }
+  }, []);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -89,7 +110,7 @@ export function QrScannerModal({
         ) {
           lastInvalidRef.current = { value: normalizedScanned, at: nowMs };
           setScanError(
-            `El QR leído ("${extracted.slice(0, 32)}") no coincide con el QR vigente del taller.`
+            `El QR leído ("${extracted.slice(0, 32)}") no coincide con el QR del taller.`
           );
         }
         return;
@@ -117,7 +138,7 @@ export function QrScannerModal({
     [expectedToken, onVerified, stopCamera, submitting]
   );
 
-  // Start / restart camera when device selection changes
+  // Start / restart camera when modal opens, device changes, or user retries
   useEffect(() => {
     let cancelled = false;
 
@@ -129,7 +150,7 @@ export function QrScannerModal({
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setCameraState('error');
         setCameraError(
-          'Este navegador no permite acceso directo a cámara. Usa "Tomar foto / subir QR" o ingresa el código manual.'
+          'Este navegador no permite cámara en vivo (requiere HTTPS o permisos). Usa "Tomar foto / subir QR" o "Código manual".'
         );
         return;
       }
@@ -146,7 +167,6 @@ export function QrScannerModal({
             audio: false,
           });
         } catch {
-          // Fallback to generic video constraint if ideal environment fails on desktop
           stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         }
 
@@ -157,12 +177,22 @@ export function QrScannerModal({
 
         streamRef.current = stream;
 
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
+        const video = videoRef.current;
+        if (video) {
+          video.setAttribute('playsinline', 'true');
+          video.setAttribute('muted', 'true');
+          video.muted = true;
+          video.srcObject = stream;
+          try {
+            await video.play();
+          } catch {
+            // If autoPlay already started playback or promise interrupted, verify readiness
+          }
         }
 
-        setCameraState('active');
+        if (!cancelled) {
+          setCameraState('active');
+        }
 
         try {
           const allDevices = await navigator.mediaDevices.enumerateDevices();
@@ -176,16 +206,16 @@ export function QrScannerModal({
         if (cancelled) return;
         const errName = err instanceof DOMException ? err.name : '';
         let message =
-          'No se pudo activar la cámara. Verifica permisos del navegador o usa la opción de foto / código manual.';
+          'No se pudo activar la cámara. Verifica los permisos o usa "Tomar foto / subir QR".';
         if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
           message =
-            'Permiso de cámara bloqueado. Habilita la cámara en tu navegador o usa "Tomar foto / subir QR".';
+            'Permiso de cámara bloqueado. Permite el acceso a la cámara en tu navegador y pulsa "Reintentar cámara", o usa "Tomar foto / subir QR".';
         } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
           message =
-            'No se detectó una cámara disponible en este dispositivo. Usa "Tomar foto / subir QR" o código manual.';
+            'No se detectó una cámara disponible en este dispositivo. Usa "Tomar foto / subir QR" o "Código manual".';
         } else if (errName === 'NotReadableError') {
           message =
-            'La cámara está siendo usada por otra aplicación. Ciérrala y vuelve a intentar.';
+            'La cámara está siendo usada por otra aplicación. Ciérrala y pulsa "Reintentar cámara".';
         }
         setCameraState('error');
         setCameraError(message);
@@ -198,42 +228,61 @@ export function QrScannerModal({
       cancelled = true;
       stopCamera();
     };
-  }, [selectedDeviceId, stopCamera]);
+  }, [selectedDeviceId, retryNonce, stopCamera]);
 
-  // Continuous QR frame decoding loop
+  // Continuous QR frame decoding loop (native BarcodeDetector + jsQR fallback)
   useEffect(() => {
     if (cameraState !== 'active' || verifiedToken) return;
 
-    const timerId = window.setInterval(() => {
+    let busy = false;
+    const timerId = window.setInterval(async () => {
       const video = videoRef.current;
-      if (!video || verifyingRef.current) return;
-      if (video.readyState < video.HAVE_ENOUGH_DATA || !video.videoWidth || !video.videoHeight) {
+      if (!video || verifyingRef.current || busy) return;
+      if (video.readyState < video.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) {
         return;
       }
 
-      if (!canvasRef.current) {
-        canvasRef.current = document.createElement('canvas');
-      }
-      const canvas = canvasRef.current;
-      const maxDim = 640;
-      const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
-      const targetW = Math.max(1, Math.round(video.videoWidth * scale));
-      const targetH = Math.max(1, Math.round(video.videoHeight * scale));
+      busy = true;
+      try {
+        if (detectorRef.current) {
+          try {
+            const found = await detectorRef.current.detect(video);
+            const match = found.find((item) => item.rawValue && item.rawValue.trim().length > 0);
+            if (match?.rawValue) {
+              await handleDecodedValue(match.rawValue);
+              return;
+            }
+          } catch {
+            // Fall through to jsQR
+          }
+        }
 
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
+        if (!canvasRef.current) {
+          canvasRef.current = document.createElement('canvas');
+        }
+        const canvas = canvasRef.current;
+        const maxDim = 720;
+        const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+        const targetW = Math.max(1, Math.round(video.videoWidth * scale));
+        const targetH = Math.max(1, Math.round(video.videoHeight * scale));
 
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) return;
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
 
-      ctx.drawImage(video, 0, 0, targetW, targetH);
-      const decoded = decodeImageDataWithJsQr(ctx, targetW, targetH);
-      if (decoded) {
-        void handleDecodedValue(decoded);
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return;
+
+        ctx.drawImage(video, 0, 0, targetW, targetH);
+        const decoded = decodeImageDataWithJsQr(ctx, targetW, targetH);
+        if (decoded) {
+          await handleDecodedValue(decoded);
+        }
+      } finally {
+        busy = false;
       }
-    }, 130);
+    }, 120);
 
     return () => window.clearInterval(timerId);
   }, [cameraState, handleDecodedValue, verifiedToken]);
@@ -246,7 +295,7 @@ export function QrScannerModal({
     setScanError('');
     try {
       const bitmap = await createImageBitmap(file);
-      const maxDim = 1024;
+      const maxDim = 1280;
       const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
       const w = Math.max(1, Math.round(bitmap.width * scale));
       const h = Math.max(1, Math.round(bitmap.height * scale));
@@ -262,10 +311,22 @@ export function QrScannerModal({
       ctx.drawImage(bitmap, 0, 0, w, h);
       bitmap.close();
 
-      const decoded = decodeImageDataWithJsQr(ctx, w, h);
+      let decoded: string | null = null;
+      if (detectorRef.current) {
+        try {
+          const found = await detectorRef.current.detect(canvas);
+          decoded = found.find((f) => f.rawValue)?.rawValue || null;
+        } catch {
+          decoded = null;
+        }
+      }
+      if (!decoded) {
+        decoded = decodeImageDataWithJsQr(ctx, w, h);
+      }
+
       if (!decoded) {
         setScanError(
-          'No se detectó un código QR legible en la imagen. Acerca más el código e intenta de nuevo.'
+          'No se detectó un código QR legible en la imagen. Acerca más la cámara al QR e intenta de nuevo.'
         );
         return;
       }
@@ -302,7 +363,7 @@ export function QrScannerModal({
               {action === 'SALIDA' ? 'Escanear QR — Salida' : 'Escanear QR — Entrada'}
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Apunta la cámara al código QR mostrado en el taller
+              Apunta la cámara al QR impreso en el taller
             </p>
           </div>
           <button
@@ -318,25 +379,32 @@ export function QrScannerModal({
           </button>
         </header>
 
-        {/* Live Camera Viewfinder */}
-        <div className="relative w-full aspect-square max-h-[300px] rounded-md overflow-hidden bg-light-surface-container-high border border-light-outline-variant flex items-center justify-center">
+        {/* Live Camera Viewfinder (video is never display:none so mobile browsers always start stream) */}
+        <div className="relative w-full aspect-square max-h-[320px] rounded-md overflow-hidden bg-light-surface-container-high border border-light-outline-variant flex items-center justify-center">
           <video
             ref={videoRef}
             playsInline
             muted
             autoPlay
-            className={`w-full h-full object-cover ${cameraState === 'active' ? 'block' : 'hidden'}`}
+            className={`w-full h-full object-cover transition-opacity duration-150 ${
+              cameraState === 'active' ? 'opacity-100' : 'opacity-0'
+            }`}
           />
 
           {cameraState === 'active' && !verifiedToken && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="w-48 h-48 rounded-lg border-2 border-light-primary/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.32)] relative">
-                <span className="absolute -top-0.5 -left-0.5 w-5 h-5 border-t-4 border-l-4 border-white rounded-tl" />
-                <span className="absolute -top-0.5 -right-0.5 w-5 h-5 border-t-4 border-r-4 border-white rounded-tr" />
-                <span className="absolute -bottom-0.5 -left-0.5 w-5 h-5 border-b-4 border-l-4 border-white rounded-bl" />
-                <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 border-b-4 border-r-4 border-white rounded-br" />
+            <>
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="w-52 h-52 rounded-lg border-2 border-light-primary/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.34)] relative">
+                  <span className="absolute -top-0.5 -left-0.5 w-5 h-5 border-t-4 border-l-4 border-white rounded-tl" />
+                  <span className="absolute -top-0.5 -right-0.5 w-5 h-5 border-t-4 border-r-4 border-white rounded-tr" />
+                  <span className="absolute -bottom-0.5 -left-0.5 w-5 h-5 border-b-4 border-l-4 border-white rounded-bl" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 border-b-4 border-r-4 border-white rounded-br" />
+                </div>
               </div>
-            </div>
+              <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded bg-light-scrim/70 text-white font-body text-label-sm whitespace-nowrap">
+                Cámara activa • Buscando QR...
+              </span>
+            </>
           )}
 
           {devices.length > 1 && cameraState === 'active' && !verifiedToken && (
@@ -354,22 +422,32 @@ export function QrScannerModal({
           )}
 
           {cameraState === 'starting' && !verifiedToken && (
-            <div className="flex flex-col items-center gap-2 p-gutter-md text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-gutter-md text-center bg-light-surface-container-high">
               <div className="w-8 h-8 rounded-full border-3 border-light-outline-variant border-t-light-primary animate-spin" />
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                Iniciando cámara...
+                Activando cámara...
               </p>
             </div>
           )}
 
           {cameraState === 'error' && !verifiedToken && (
-            <div className="flex flex-col items-center gap-2 p-gutter-md text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-gutter-md text-center bg-light-surface-container-high">
               <span className="material-symbols-outlined text-[42px] text-light-on-surface-variant" aria-hidden="true">
                 videocam_off
               </span>
               <p className="font-body text-body-sm text-light-on-surface-variant">
                 {cameraError}
               </p>
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-light-primary text-light-on-primary font-body text-label-md hover:bg-light-primary-container"
+              >
+                <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                  refresh
+                </span>
+                <span>Reintentar cámara</span>
+              </button>
             </div>
           )}
 
@@ -435,7 +513,7 @@ export function QrScannerModal({
           >
             <label className="flex flex-col gap-1">
               <span className="font-body text-label-sm text-light-on-surface-variant">
-                Código del QR visible en pantalla del taller
+                Código del QR impreso en el taller
               </span>
               <div className="flex gap-2">
                 <input
