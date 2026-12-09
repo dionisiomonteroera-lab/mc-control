@@ -7,6 +7,12 @@ import {
   useAppStore,
 } from '../../store/appStore';
 import { Employee } from '../../types';
+import {
+  extractReadableErrorMessage,
+  getShiftSessionSummary,
+  isEmployeeShiftOpen,
+  sortAttendanceEventsDesc,
+} from '../../utils/attendanceState';
 import { QrScannerModal } from '../QrScannerModal';
 
 interface EmployeePunchViewProps {
@@ -50,23 +56,29 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
   const clockLabel = formatColombiaTime(now);
   const breakState = getBreakWindowState(now, schedule, employee);
 
-  const isShiftOpen =
-    employee.attendanceStatus === 'En turno' ||
-    employee.attendanceStatus === 'Exterior' ||
-    employee.attendanceStatus === 'Pausa activa';
+  const isShiftOpen = isEmployeeShiftOpen(employee.attendanceStatus);
+  const sessionSummary = getShiftSessionSummary(employee);
 
-  const empEvents = events.filter((e) => e.employeeId === employee.id);
+  const empEvents = sortAttendanceEventsDesc(
+    events.filter((e) => e.employeeId === employee.id)
+  );
   const latestObs = observations.find((o) => o.employeeId === employee.id);
 
   const [submittingExt, setSubmittingExt] = useState(false);
 
   const handleVerifiedQr = async (scannedToken: string) => {
     if (!qrModal) return;
-    const res = await employeePunchQr(employee.id, qrModal, scannedToken);
-    if (!res.ok) {
-      throw new Error(res.error || 'El código QR no es válido o ya expiró.');
+    try {
+      const res = await employeePunchQr(employee.id, qrModal, scannedToken);
+      if (!res.ok) {
+        throw new Error(res.error || 'El código QR no es válido o ya expiró.');
+      }
+      setQrModal(null);
+    } catch (err) {
+      throw new Error(
+        extractReadableErrorMessage(err, 'No se pudo registrar la marcación QR.')
+      );
     }
-    setQrModal(null);
   };
 
   const handleSubmitExternal = async (e: React.FormEvent) => {
@@ -90,6 +102,10 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
       setExtPin('');
       setExtObs('');
       setExtModal(null);
+    } catch (err) {
+      setExtError(
+        extractReadableErrorMessage(err, 'No se pudo registrar la marcación exterior.')
+      );
     } finally {
       setSubmittingExt(false);
     }
@@ -98,9 +114,15 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
   const handleSubmitObs = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!obsText.trim()) return;
-    await employeeSaveObservation(employee.id, obsText.trim());
-    setObsText('');
-    setObsModalOpen(false);
+    try {
+      await employeeSaveObservation(employee.id, obsText.trim());
+      setObsText('');
+      setObsModalOpen(false);
+    } catch (err) {
+      setBreakError(
+        extractReadableErrorMessage(err, 'No se pudo guardar la observación del día.')
+      );
+    }
   };
 
   return (
@@ -166,9 +188,7 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
             <div className="rounded bg-light-surface-container-low p-gutter-sm">
               <p className="font-body text-body-sm text-light-on-surface-variant">Sesión actual</p>
               <p className="font-mono text-mono-md text-light-primary tabular-nums mt-gutter-xs truncate">
-                {isShiftOpen
-                  ? `#2 • ${employee.attendanceStatus === 'Exterior' ? 'PIN Ext.' : 'Taller QR'}`
-                  : `Cerrada • ${employee.lastEventTime}`}
+                {sessionSummary}
               </p>
             </div>
           </div>
@@ -319,6 +339,10 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
                   if (!res.ok && res.error) {
                     setBreakError(res.error);
                   }
+                } catch (err) {
+                  setBreakError(
+                    extractReadableErrorMessage(err, 'No se pudo actualizar la pausa activa.')
+                  );
                 } finally {
                   setTogglingBreak(false);
                 }

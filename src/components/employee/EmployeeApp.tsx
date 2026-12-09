@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { format24hTo12h, useAppStore } from '../../store/appStore';
 import { EmployeeBottomTab } from '../../types';
 import { BrandLogo } from '../BrandLogo';
+import { sortAttendanceEventsDesc } from '../../utils/attendanceState';
 import { EmployeePunchView } from './EmployeePunchView';
 import { EmployeeReportsView } from './EmployeeReportsView';
 
@@ -36,7 +37,9 @@ export function EmployeeApp() {
     );
   }
 
-  const empEvents = events.filter((e) => e.employeeId === employee.id);
+  const empEvents = sortAttendanceEventsDesc(
+    events.filter((e) => e.employeeId === employee.id)
+  );
 
   return (
     <div className="min-h-screen bg-light-surface-container-low">

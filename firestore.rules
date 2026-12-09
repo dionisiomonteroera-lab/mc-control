@@ -166,6 +166,28 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidEmployeeAttendanceUpdate(incomingData, existingData) {
+      return incomingData.emailLower == existingData.emailLower
+        && incomingData.salaryCop == existingData.salaryCop
+        && incomingData.status == existingData.status
+        && incomingData.attendanceStatus in ['En turno', 'Exterior', 'Pausa activa', 'Ausente', 'Fuera de turno']
+        && incomingData.methodLabel is string && incomingData.methodLabel.size() <= 140
+        && incomingData.projectLabel is string && incomingData.projectLabel.size() <= 140
+        && incomingData.lastEventTime is string && incomingData.lastEventTime.size() <= 40
+        && incomingData.sessionLabel is string && incomingData.sessionLabel.size() <= 140
+        && incomingData.inBreak is bool
+        && incomingData.breaksTakenToday is number && incomingData.breaksTakenToday >= 0 && incomingData.breaksTakenToday <= 10
+        && (!('breakStartedAtMs' in incomingData) || (incomingData.breakStartedAtMs is number && incomingData.breakStartedAtMs >= 0))
+        && (!('breakEndsAtMs' in incomingData) || (incomingData.breakEndsAtMs is number && incomingData.breakEndsAtMs >= 0))
+        && (!('preBreakStatus' in incomingData) || incomingData.preBreakStatus in ['En turno', 'Exterior'])
+        && (!('authUid' in incomingData) || incomingData.authUid == existingData.authUid || incomingData.authUid == request.auth.uid)
+        && incomingData.diff(existingData).affectedKeys().hasOnly([
+          'attendanceStatus', 'methodLabel', 'projectLabel', 'lastEventTime',
+          'inBreak', 'breaksTakenToday', 'breakStartedAtMs', 'breakEndsAtMs',
+          'preBreakStatus', 'sessionLabel', 'authUid', 'updatedAt'
+        ]);
+    }
+
     function isValidAttendanceEvent(data, eventId) {
       return data.keys().hasAll(['id', 'employeeId', 'employeeEmailLower', 'employeeName', 'type', 'title', 'subtitle', 'timeLabel', 'dateLabel', 'validated', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['id', 'employeeId', 'employeeEmailLower', 'employeeName', 'type', 'title', 'subtitle', 'timeLabel', 'dateLabel', 'location', 'project', 'observation', 'validated', 'createdAt', 'updatedAt'])
@@ -384,33 +406,27 @@ service cloud.firestore {
         && isAdmin();
       allow update: if isValidId(employeeId)
         && isVerifiedUser()
-        && isValidEmployee(incoming(), employeeId)
-        && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'code', 'initials', 'username', 'pin', 'fullName', 'shortName',
-            'documentId', 'birthDate', 'phone', 'email', 'emailLower', 'address',
-            'emergencyContact', 'roleTitle', 'department', 'hireDate', 'remunerationType',
-            'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
-            'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
-            'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
-            'breakEndsAtMs', 'preBreakStatus', 'vacationDays', 'vacationStartDate',
-            'vacationEndDate', 'inviteStatus',
-            'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents', 'updatedAt'
-          ]))
-          || (
-            existing().emailLower == userEmailLower()
-            && existing().status != 'Suspendido'
-            && incoming().emailLower == existing().emailLower
-            && incoming().salaryCop == existing().salaryCop
-            && incoming().status == existing().status
-            && (!('authUid' in incoming()) || incoming().authUid == request.auth.uid)
+          (
+            isAdmin()
+            && isValidEmployee(incoming(), employeeId)
+            && incoming().createdAt == existing().createdAt
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'attendanceStatus', 'methodLabel', 'projectLabel', 'lastEventTime',
-              'inBreak', 'breaksTakenToday', 'breakStartedAtMs', 'breakEndsAtMs',
-              'preBreakStatus', 'sessionLabel', 'authUid', 'updatedAt'
+              'code', 'initials', 'username', 'pin', 'fullName', 'shortName',
+              'documentId', 'birthDate', 'phone', 'email', 'emailLower', 'address',
+              'emergencyContact', 'roleTitle', 'department', 'hireDate', 'remunerationType',
+              'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
+              'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
+              'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
+              'breakEndsAtMs', 'preBreakStatus', 'vacationDays', 'vacationStartDate',
+              'vacationEndDate', 'inviteStatus',
+              'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents', 'updatedAt'
             ])
+          )
+          || (
+            (isAdmin() || (existing().emailLower == userEmailLower() && existing().status != 'Suspendido'))
+            && isValidEmployeeAttendanceUpdate(incoming(), existing())
           )
         );
       allow delete: if isValidId(employeeId) && isAdmin();

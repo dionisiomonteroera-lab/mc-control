@@ -64,6 +64,13 @@ import {
   SessionUser,
   UserRole,
 } from '../types';
+import {
+  buildBreakEndPayload,
+  buildBreakStartPayload,
+  buildExternalPunchPayload,
+  buildQrPunchPayload,
+  EmployeeAttendancePatchFields,
+} from '../utils/attendanceState';
 
 export type PeriodStatus = 'En revisión' | 'Aprobado' | 'Cerrado';
 
@@ -2089,6 +2096,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const buildFirestoreEmployeeAttendancePatch = (
+    emp: Employee,
+    patch: EmployeeAttendancePatchFields
+  ): Record<string, unknown> => {
+    const payload: Record<string, unknown> = {
+      attendanceStatus: patch.attendanceStatus,
+      lastEventTime: patch.lastEventTime,
+      inBreak: patch.inBreak,
+      sessionLabel: patch.sessionLabel,
+      updatedAt: serverTimestamp(),
+    };
+    if (patch.methodLabel !== undefined) payload.methodLabel = patch.methodLabel;
+    if (patch.projectLabel !== undefined) payload.projectLabel = patch.projectLabel;
+    if (patch.breaksTakenToday !== undefined) payload.breaksTakenToday = patch.breaksTakenToday;
+    if (patch.breakStartedAtMs !== undefined) payload.breakStartedAtMs = patch.breakStartedAtMs;
+    if (patch.breakEndsAtMs !== undefined) payload.breakEndsAtMs = patch.breakEndsAtMs;
+    if (patch.preBreakStatus !== undefined) payload.preBreakStatus = patch.preBreakStatus;
+    if (patch.clearBreakFields) {
+      if (emp.breakStartedAtMs !== undefined) payload.breakStartedAtMs = deleteField();
+      if (emp.breakEndsAtMs !== undefined) payload.breakEndsAtMs = deleteField();
+      if (emp.preBreakStatus !== undefined) payload.preBreakStatus = deleteField();
+    }
+    return payload;
+  };
+
   const employeePunchQr: AppContextValue['employeePunchQr'] = async (
     employeeId,
     action,
@@ -2113,24 +2145,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const timeLabel = formatColombiaTime(new Date());
     const isEntry = action === 'ENTRADA';
     const eventId = makeId('ev');
-    const emailLower = (emp.emailLower || emp.email).toLowerCase();
-
-    const newEvent: AttendanceEvent = {
-      id: eventId,
-      employeeId,
-      employeeEmailLower: emailLower,
-      employeeName: (emp.shortName || emp.fullName || 'Empleado').slice(0, 120),
-      type: isEntry ? 'ENTRADA_QR' : 'SALIDA_QR',
-      title: isEntry ? 'Entrada QR • Sesión abierta' : 'Salida QR • Sesión cerrada',
-      subtitle: isEntry ? 'Taller Principal • Validada por QR' : `Cerrada • ${timeLabel}`,
+    const { event: newEvent, employeePatch } = buildQrPunchPayload({
+      employee: emp,
+      action,
       timeLabel,
-      dateLabel: 'Hoy',
-      project: (emp.projectLabel || 'Taller Principal').slice(0, 140),
-      validated: true,
-    };
+      eventId,
+    });
 
     try {
-      await setDoc(
+      const batch = writeBatch(db);
+      batch.set(
         doc(db, 'events', eventId),
         stripUndefined({
           ...newEvent,
@@ -2138,37 +2162,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           updatedAt: serverTimestamp(),
         })
       );
+      batch.update(
+        doc(db, 'employees', employeeId),
+        buildFirestoreEmployeeAttendancePatch(emp, employeePatch)
+      );
+      await batch.commit();
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `events/${eventId}`);
-      return { ok: false, error: 'No se pudo registrar el evento QR en el servidor.' };
+      handleFirestoreError(error, OperationType.WRITE, `employees/${employeeId}`);
     }
 
     try {
-      await updateDoc(doc(db, 'employees', employeeId), {
-        attendanceStatus: isEntry ? 'En turno' : 'Fuera de turno',
-        methodLabel: 'QR Taller Principal',
-        lastEventTime: timeLabel,
-        inBreak: false,
-        breakStartedAtMs: deleteField(),
-        breakEndsAtMs: deleteField(),
-        preBreakStatus: deleteField(),
-        sessionLabel: (isEntry
-          ? `${emp.roleTitle} • Sesión activa`
-          : `${emp.roleTitle} • Jornada cerrada`
-        ).slice(0, 140),
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `employees/${employeeId}`);
-      return { ok: false, error: 'No se pudo actualizar el estado del empleado.' };
+      await writeAudit(
+        `${emp.shortName} (${emp.code})`,
+        isEntry ? 'Entrada QR registrada' : 'Salida QR registrada',
+        'Asistencia',
+        `Marcación QR validada a las ${timeLabel}.`
+      );
+    } catch (auditErr) {
+      console.error('Audit log skipped after QR punch:', auditErr);
     }
-
-    await writeAudit(
-      `${emp.shortName} (${emp.code})`,
-      isEntry ? 'Entrada QR registrada' : 'Salida QR registrada',
-      'Asistencia',
-      `Marcación QR validada a las ${timeLabel}.`
-    );
 
     return { ok: true };
   };
@@ -2180,44 +2192,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ) => {
     const emp = state.employees.find((e) => e.id === employeeId);
     if (!emp) return { ok: false, error: 'Empleado no encontrado.' };
+    if (emp.status === 'Suspendido') {
+      return { ok: false, error: 'Tu usuario está suspendido y no puede registrar asistencia.' };
+    }
     if (payload.pin.trim().length < 4) {
       return { ok: false, error: 'El PIN personal debe tener al menos 4 dígitos.' };
     }
+
     const timeLabel = formatColombiaTime(new Date());
     const isEntry = action === 'ENTRADA';
     const eventId = makeId('ev');
     const obsId = makeId('obs');
-    const emailLower = (emp.emailLower || emp.email).toLowerCase();
-
-    const newEvent: AttendanceEvent = {
-      id: eventId,
-      employeeId,
-      employeeEmailLower: emailLower,
-      employeeName: emp.shortName.slice(0, 120),
-      type: isEntry ? 'ENTRADA_EXTERIOR' : 'SALIDA_EXTERIOR',
-      title: isEntry ? 'Entrada exterior (PIN)' : 'Salida exterior (PIN)',
-      subtitle: `${payload.project} • ${payload.location}`.slice(0, 200),
+    const {
+      event: newEvent,
+      observation: newObs,
+      employeePatch,
+    } = buildExternalPunchPayload({
+      employee: emp,
+      action,
+      project: payload.project,
+      location: payload.location,
+      observation: payload.observation,
       timeLabel,
-      dateLabel: 'Hoy',
-      project: payload.project.slice(0, 140),
-      location: payload.location.slice(0, 160),
-      observation: payload.observation.slice(0, 400),
-      validated: true,
-    };
-
-    const newObs: DailyObservation = {
-      id: obsId,
-      employeeId,
-      employeeEmailLower: emailLower,
-      employeeName: emp.shortName.slice(0, 120),
-      timeLabel,
-      dateLabel: 'Hoy',
-      project: payload.project.slice(0, 140),
-      text: `${action === 'ENTRADA' ? 'Ingreso' : 'Salida'} exterior: ${payload.observation}`.slice(0, 600),
-    };
+      eventId,
+      obsId,
+    });
 
     try {
-      await setDoc(
+      const batch = writeBatch(db);
+      batch.set(
         doc(db, 'events', eventId),
         stripUndefined({
           ...newEvent,
@@ -2225,7 +2228,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           updatedAt: serverTimestamp(),
         })
       );
-      await setDoc(
+      batch.set(
         doc(db, 'observations', obsId),
         stripUndefined({
           ...newObs,
@@ -2233,31 +2236,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           updatedAt: serverTimestamp(),
         })
       );
-      await updateDoc(doc(db, 'employees', employeeId), {
-        attendanceStatus: isEntry ? 'Exterior' : 'Fuera de turno',
-        methodLabel: `PIN • ${payload.project}`.slice(0, 140),
-        projectLabel: payload.location.slice(0, 140),
-        lastEventTime: timeLabel,
-        inBreak: false,
-        breakStartedAtMs: deleteField(),
-        breakEndsAtMs: deleteField(),
-        preBreakStatus: deleteField(),
-        sessionLabel: (isEntry
-          ? `${emp.roleTitle} • Exterior`
-          : `${emp.roleTitle} • Salida exterior`
-        ).slice(0, 140),
-        updatedAt: serverTimestamp(),
-      });
+      batch.update(
+        doc(db, 'employees', employeeId),
+        buildFirestoreEmployeeAttendancePatch(emp, employeePatch)
+      );
+      await batch.commit();
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `employees/${employeeId}`);
     }
 
-    await writeAudit(
-      `${emp.shortName} (${emp.code})`,
-      isEntry ? 'Entrada exterior PIN' : 'Salida exterior PIN',
-      'Asistencia',
-      `${payload.project} (${payload.location}) • ${timeLabel}`
-    );
+    try {
+      await writeAudit(
+        `${emp.shortName} (${emp.code})`,
+        isEntry ? 'Entrada exterior PIN' : 'Salida exterior PIN',
+        'Asistencia',
+        `${payload.project} (${payload.location}) • ${timeLabel}`
+      );
+    } catch (auditErr) {
+      console.error('Audit log skipped after external PIN punch:', auditErr);
+    }
 
     return { ok: true };
   };
@@ -2269,12 +2266,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ): Promise<{ ok: boolean; error?: string }> => {
       const emp = state.employees.find((e) => e.id === employeeId);
       if (!emp) return { ok: false, error: 'Empleado no encontrado.' };
+      if (emp.status === 'Suspendido') {
+        return { ok: false, error: 'Tu usuario está suspendido y no puede registrar pausas.' };
+      }
 
       const now = new Date();
       const nowMs = now.getTime();
       const timeLabel = formatColombiaTime(now);
       const starting = !emp.inBreak;
-      const emailLower = (emp.emailLower || emp.email).toLowerCase();
       const eventId = makeId('ev');
 
       if (starting) {
@@ -2291,25 +2290,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const durationMin = windowInfo.durationMin;
         const breakEndsAtMs = nowMs + durationMin * 60 * 1000;
         const resumeLabel = formatColombiaTime(new Date(breakEndsAtMs));
-        const nextCount = Math.min(2, emp.breaksTakenToday + 1);
-        const preBreakStatus: 'En turno' | 'Exterior' =
-          emp.attendanceStatus === 'Exterior' ? 'Exterior' : 'En turno';
-
-        const newEvent: AttendanceEvent = {
-          id: eventId,
-          employeeId,
-          employeeEmailLower: emailLower,
-          employeeName: emp.shortName.slice(0, 120),
-          type: 'PAUSA_INICIO',
-          title: `Pausa activa #${nextCount}`,
-          subtitle: `Duración ${durationMin} min • Reanuda jornada a las ${resumeLabel}`,
+        const { event: newEvent, employeePatch } = buildBreakStartPayload({
+          employee: emp,
+          durationMin,
+          nowMs,
           timeLabel,
-          dateLabel: 'Hoy',
-          validated: true,
-        };
+          resumeLabel,
+          eventId,
+        });
 
         try {
-          await setDoc(
+          const batch = writeBatch(db);
+          batch.set(
             doc(db, 'events', eventId),
             stripUndefined({
               ...newEvent,
@@ -2317,17 +2309,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               updatedAt: serverTimestamp(),
             })
           );
-          await updateDoc(doc(db, 'employees', employeeId), {
-            inBreak: true,
-            breaksTakenToday: nextCount,
-            breakStartedAtMs: nowMs,
-            breakEndsAtMs,
-            preBreakStatus,
-            attendanceStatus: 'Pausa activa',
-            sessionLabel: `${emp.roleTitle} • Pausa #${nextCount} (${durationMin} min)`.slice(0, 140),
-            lastEventTime: timeLabel,
-            updatedAt: serverTimestamp(),
-          });
+          batch.update(
+            doc(db, 'employees', employeeId),
+            buildFirestoreEmployeeAttendancePatch(emp, employeePatch)
+          );
+          await batch.commit();
         } catch (error) {
           handleFirestoreError(error, OperationType.WRITE, `employees/${employeeId}`);
         }
@@ -2336,29 +2322,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Finishing break (either manually or automatically when 10 min elapsed)
-      const resumedStatus: 'En turno' | 'Exterior' =
-        emp.preBreakStatus === 'Exterior' ? 'Exterior' : 'En turno';
       const durationMin = Math.max(1, state.schedule.breakDurationMin || 10);
-      const countLabel = emp.breaksTakenToday || 1;
       const autoExpired = Boolean(options?.autoExpired);
-
-      const newEvent: AttendanceEvent = {
-        id: eventId,
-        employeeId,
-        employeeEmailLower: emailLower,
-        employeeName: emp.shortName.slice(0, 120),
-        type: 'PAUSA_FIN',
-        title: `Fin pausa activa #${countLabel}`,
-        subtitle: autoExpired
-          ? `Completada (${durationMin} min) • Jornada reanudada automáticamente`
-          : 'Finalizada anticipadamente • Jornada reanudada',
+      const { event: newEvent, employeePatch } = buildBreakEndPayload({
+        employee: emp,
+        durationMin,
+        autoExpired,
         timeLabel,
-        dateLabel: 'Hoy',
-        validated: true,
-      };
+        eventId,
+      });
 
       try {
-        await setDoc(
+        const batch = writeBatch(db);
+        batch.set(
           doc(db, 'events', eventId),
           stripUndefined({
             ...newEvent,
@@ -2366,19 +2342,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           })
         );
-        await updateDoc(doc(db, 'employees', employeeId), {
-          inBreak: false,
-          breakStartedAtMs: deleteField(),
-          breakEndsAtMs: deleteField(),
-          preBreakStatus: deleteField(),
-          attendanceStatus: resumedStatus,
-          sessionLabel: `${emp.roleTitle} • ${resumedStatus === 'Exterior' ? 'Exterior' : 'Sesión activa'}`.slice(
-            0,
-            140
-          ),
-          lastEventTime: timeLabel,
-          updatedAt: serverTimestamp(),
-        });
+        batch.update(
+          doc(db, 'employees', employeeId),
+          buildFirestoreEmployeeAttendancePatch(emp, employeePatch)
+        );
+        await batch.commit();
       } catch (error) {
         handleFirestoreError(error, OperationType.WRITE, `employees/${employeeId}`);
       }
@@ -2455,12 +2423,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       handleFirestoreError(error, OperationType.CREATE, `observations/${obsId}`);
     }
 
-    await writeAudit(
-      `${emp.shortName} (${emp.code})`,
-      'Observación diaria registrada',
-      'Asistencia',
-      text
-    );
+    try {
+      await writeAudit(
+        `${emp.shortName} (${emp.code})`,
+        'Observación diaria registrada',
+        'Asistencia',
+        text
+      );
+    } catch (auditErr) {
+      console.error('Audit log skipped after daily observation:', auditErr);
+    }
   };
 
   // Explicit user-triggered demo seeding (guarded <= 10 docs)
