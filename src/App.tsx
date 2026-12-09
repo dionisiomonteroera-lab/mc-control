@@ -81,7 +81,7 @@ function MainRouter() {
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('mc-open-qr'))}
-          className="shrink-0 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+          className="shrink-0 inline-flex items-center justify-center gap-1.5 sm:gap-gutter-sm px-3 sm:px-gutter-md py-2 sm:py-2.5 min-h-[40px] sm:min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-md sm:text-label-lg transition-colors duration-150 hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             qr_code_2
@@ -95,7 +95,7 @@ function MainRouter() {
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('mc-open-new-employee'))}
-          className="shrink-0 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+          className="shrink-0 inline-flex items-center justify-center gap-1.5 sm:gap-gutter-sm px-3 sm:px-gutter-md py-2 sm:py-2.5 min-h-[40px] sm:min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-md sm:text-label-lg transition-colors duration-150 hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             person_add
@@ -109,7 +109,7 @@ function MainRouter() {
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('mc-save-schedule'))}
-          className="shrink-0 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+          className="shrink-0 inline-flex items-center justify-center gap-1.5 sm:gap-gutter-sm px-3 sm:px-gutter-md py-2 sm:py-2.5 min-h-[40px] sm:min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-md sm:text-label-lg transition-colors duration-150 hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             save
@@ -126,7 +126,7 @@ function MainRouter() {
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('mc-advance-period'))}
           disabled={periodStatus === 'Cerrado'}
-          className="shrink-0 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-light-primary-container disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+          className="shrink-0 inline-flex items-center justify-center gap-1.5 sm:gap-gutter-sm px-3 sm:px-gutter-md py-2 sm:py-2.5 min-h-[40px] sm:min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-md sm:text-label-lg transition-colors duration-150 hover:bg-light-primary-container disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             {periodStatus === 'Cerrado' ? 'lock' : 'check_circle'}

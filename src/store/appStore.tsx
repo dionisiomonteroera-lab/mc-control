@@ -79,6 +79,10 @@ import {
   buildQrPunchPayload,
   EmployeeAttendancePatchFields,
 } from '../utils/attendanceState';
+import {
+  chunkItems,
+  collectEmployeeRelatedDeletions,
+} from '../utils/employeeActions';
 
 export type PeriodStatus = 'En revisión' | 'Aprobado' | 'Cerrado';
 
@@ -545,6 +549,7 @@ interface AppContextValue extends PersistedState {
     options?: { sendInvite?: boolean }
   ) => Promise<{ employee: Employee; inviteResult?: InvitationDispatchResult }>;
   updateEmployee: (id: string, patch: Partial<Employee>) => Promise<void>;
+  deleteEmployee: (id: string) => Promise<void>;
   toggleSuspendEmployee: (id: string) => Promise<void>;
   setEmployeeVacation: (
     id: string,
@@ -2052,6 +2057,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const deleteEmployee = async (id: string) => {
+    const target = state.employees.find((e) => e.id === id);
+    if (!target) return;
+
+    const deletionTargets = collectEmployeeRelatedDeletions({
+      employeeId: id,
+      authUid: target.authUid,
+      currentAdminUid: auth.currentUser?.uid,
+      invitationIds: state.invitations.filter((inv) => inv.employeeId === id).map((inv) => inv.id),
+      eventIds: state.events.filter((ev) => ev.employeeId === id).map((ev) => ev.id),
+      observationIds: state.observations.filter((o) => o.employeeId === id).map((o) => o.id),
+      overtimeRequestIds: state.overtimeRequests
+        .filter((ot) => ot.employeeId === id)
+        .map((ot) => ot.id),
+    });
+
+    const batches = chunkItems(deletionTargets, 450);
+    for (const chunk of batches) {
+      const batch = writeBatch(db);
+      for (const item of chunk) {
+        batch.delete(doc(db, item.collection, item.id));
+      }
+      try {
+        await batch.commit();
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `employees/${id}`);
+      }
+    }
+
+    await writeAudit(
+      auth.currentUser?.displayName || 'Admin General',
+      'Eliminación de empleado',
+      'Empleados',
+      `${target.fullName} (${target.code}) fue eliminado del sistema.`
+    );
+  };
+
   const updateSchedule = async (next: ScheduleConfig) => {
     const breakMorningStart = next.breakMorningStart || '10:00';
     const breakAfternoonStart = next.breakAfternoonStart || '15:30';
@@ -2786,6 +2828,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         switchToRoleView,
         addEmployee,
         updateEmployee,
+        deleteEmployee,
         toggleSuspendEmployee,
         setEmployeeVacation,
         sendEmployeeInvitation,

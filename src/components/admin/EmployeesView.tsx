@@ -14,6 +14,7 @@ import {
   buildWeeklyPayrollSummary,
   CURRENT_WEEK_ISO,
 } from '../../utils/weekReports';
+import { pickNextSelectedEmployeeId } from '../../utils/employeeActions';
 import { EmployeeFormModal } from './EmployeeFormModal';
 
 function addDaysToIsoDate(isoDate: string, deltaDays: number): string {
@@ -68,6 +69,7 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
     schedule,
     addEmployee,
     updateEmployee,
+    deleteEmployee,
     toggleSuspendEmployee,
     setEmployeeVacation,
     sendEmployeeInvitation,
@@ -87,6 +89,9 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
   const [vacStart, setVacStart] = useState<string>('2026-12-08');
   const [vacEnd, setVacEnd] = useState<string>('2026-12-14');
   const [savingVacation, setSavingVacation] = useState(false);
+  const [deleteConfirmEmployee, setDeleteConfirmEmployee] = useState<Employee | null>(null);
+  const [deletingEmployee, setDeletingEmployee] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const handler = () => setModalMode('create');
@@ -133,6 +138,27 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
       setInviteDialog(result);
     } finally {
       setSendingInvite(false);
+    }
+  };
+
+  const handleConfirmDeleteEmployee = async () => {
+    if (!deleteConfirmEmployee || deletingEmployee) return;
+    setDeletingEmployee(true);
+    setDeleteError(null);
+    const targetId = deleteConfirmEmployee.id;
+    const nextSelectedId = pickNextSelectedEmployeeId(employees, targetId);
+    try {
+      await deleteEmployee(targetId);
+      setDeleteConfirmEmployee(null);
+      if (nextSelectedId) {
+        onSelectEmployee(nextSelectedId);
+      }
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'No fue posible eliminar el empleado.'
+      );
+    } finally {
+      setDeletingEmployee(false);
     }
   };
 
@@ -252,7 +278,7 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
         {/* Left 4 Columns: Employee Directory */}
         <section
           aria-label="Directorio de empleados"
-          className="xl:col-span-4 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col"
+          className="xl:col-span-4 min-w-0 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col"
         >
           <header className="p-gutter-md border-b border-light-outline-variant flex flex-col gap-gutter-sm">
             <div className="flex items-center justify-between gap-gutter-sm">
@@ -295,7 +321,7 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                       : 'hover:bg-light-surface-container-low'
                   }`}
                 >
-                  <div className="flex items-center gap-gutter-sm min-w-0">
+                  <div className="flex items-center gap-gutter-sm min-w-0 flex-1">
                     <span
                       className={`w-10 h-10 rounded-full flex items-center justify-center font-body text-label-lg shrink-0 ${
                         isSelected
@@ -305,11 +331,11 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                     >
                       {emp.initials}
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="font-body text-label-lg text-light-on-surface truncate">
                         {emp.shortName}
                       </p>
-                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                      <p className="font-body text-body-sm text-light-on-surface-variant truncate">
                         {emp.code} • {emp.roleTitle}
                       </p>
                     </div>
@@ -329,18 +355,18 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
         {/* Right 8 Columns: Individual Employee File */}
         <section
           aria-label="Expediente individual del empleado"
-          className="xl:col-span-8 flex flex-col gap-gutter-md"
+          className="xl:col-span-8 min-w-0 flex flex-col gap-gutter-md"
         >
           {/* Employee Summary Header Card */}
-          <article className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-            <header className="flex flex-wrap items-start justify-between gap-gutter-md">
-              <div className="flex items-center gap-gutter-md">
-                <span className="w-14 h-14 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-headline-md shrink-0">
+          <article className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md overflow-hidden">
+            <header className="flex flex-col gap-gutter-md">
+              <div className="flex items-start gap-gutter-sm sm:gap-gutter-md min-w-0">
+                <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-lg sm:text-headline-md shrink-0">
                   {selected.initials}
                 </span>
-                <div>
-                  <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <h2 className="font-headline text-headline-lg text-light-on-surface">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-gutter-sm">
+                    <h2 className="font-headline text-headline-md sm:text-headline-lg text-light-on-surface break-words">
                       {selected.shortName}
                     </h2>
                     {renderStatusPill(selected.status)}
@@ -364,23 +390,24 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                         : 'Sin invitar'}
                     </span>
                   </div>
-                  <p className="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">
-                    Código {selected.code} • {selected.roleTitle} • {selected.email}
+                  <p className="font-body text-body-md text-light-on-surface-variant mt-gutter-xs break-words">
+                    Código {selected.code} • {selected.roleTitle} •{' '}
+                    <span className="break-all">{selected.email}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <div className="w-full pt-gutter-sm border-t border-light-outline-variant/70 grid grid-cols-2 lg:flex lg:flex-wrap items-stretch lg:items-center gap-2">
                 <button
                   type="button"
                   disabled={sendingInvite}
                   onClick={handleSendInviteForSelected}
-                  className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 min-h-[40px] rounded-md bg-light-primary text-light-on-primary font-body text-label-md hover:bg-light-primary-container disabled:opacity-70"
+                  className="col-span-2 lg:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md bg-light-primary text-light-on-primary font-body text-label-md hover:bg-light-primary-container disabled:opacity-70 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                     mail
                   </span>
-                  <span>
+                  <span className="truncate">
                     {sendingInvite
                       ? 'Enviando...'
                       : effectiveInviteStatus === 'Enviada' || effectiveInviteStatus === 'Aceptada'
@@ -391,47 +418,69 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                 <button
                   type="button"
                   onClick={() => setModalMode('edit')}
-                  className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 min-h-[40px] rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-label-md hover:bg-light-surface-container-low"
+                  className="w-full lg:w-auto min-w-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-label-md hover:bg-light-surface-container-low transition-colors"
                 >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                     edit
                   </span>
-                  <span>Editar expediente</span>
+                  <span className="sm:hidden truncate">Editar</span>
+                  <span className="hidden sm:inline">Editar expediente</span>
                 </button>
                 <button
                   type="button"
                   onClick={openVacationModal}
-                  className={`inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 min-h-[40px] rounded-md font-body text-label-md transition-colors ${
+                  className={`w-full lg:w-auto min-w-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md font-body text-label-md transition-colors ${
                     selected.status === 'Vacaciones'
                       ? 'bg-light-primary-container text-light-on-primary'
                       : 'bg-light-secondary-container text-light-on-secondary-container hover:opacity-90'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                     beach_access
                   </span>
-                  <span>{selected.status === 'Vacaciones' ? 'Vacaciones activas' : 'Vacaciones'}</span>
+                  <span className="sm:hidden truncate">
+                    {selected.status === 'Vacaciones' ? 'En vacaciones' : 'Vacaciones'}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {selected.status === 'Vacaciones' ? 'Vacaciones activas' : 'Vacaciones'}
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => toggleSuspendEmployee(selected.id)}
-                  className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 min-h-[40px] rounded-md bg-light-error-container text-light-on-error-container font-body text-label-md hover:opacity-90"
+                  className="w-full lg:w-auto min-w-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md bg-light-error-container text-light-on-error-container font-body text-label-md hover:opacity-90 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                     {selected.status === 'Suspendido' ? 'check_circle' : 'block'}
                   </span>
-                  <span>{selected.status === 'Suspendido' ? 'Reactivar' : 'Suspender'}</span>
+                  <span className="truncate">
+                    {selected.status === 'Suspendido' ? 'Reactivar' : 'Suspender'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteConfirmEmployee(selected);
+                  }}
+                  aria-label={`Eliminar a ${selected.shortName}`}
+                  className="w-full lg:w-auto min-w-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md border border-light-error/40 bg-light-surface-container-lowest text-light-error font-body text-label-md hover:bg-light-error-container transition-colors"
+                >
+                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
+                    delete
+                  </span>
+                  <span className="truncate">Eliminar</span>
                 </button>
               </div>
             </header>
 
             {selected.status === 'Vacaciones' && (
               <div className="rounded bg-light-secondary-container/40 border border-light-secondary/40 p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
-                <div className="flex items-start gap-gutter-sm">
-                  <span className="material-symbols-outlined text-light-primary text-title-lg mt-0.5" aria-hidden="true">
+                <div className="flex items-start gap-gutter-sm min-w-0 flex-1">
+                  <span className="material-symbols-outlined text-light-primary text-title-lg mt-0.5 shrink-0" aria-hidden="true">
                     beach_access
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-body text-label-lg text-light-on-surface">
                       En vacaciones • {selected.vacationDays || 7} días ({selected.vacationStartDate || '—'} al {selected.vacationEndDate || '—'})
                     </p>
@@ -440,18 +489,18 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-gutter-xs shrink-0">
+                <div className="flex flex-wrap items-center gap-gutter-xs w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={openVacationModal}
-                    className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-label-sm text-light-on-surface hover:bg-light-surface-container"
+                    className="flex-1 sm:flex-none px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-label-sm text-light-on-surface hover:bg-light-surface-container"
                   >
                     Editar duración
                   </button>
                   <button
                     type="button"
                     onClick={() => void setEmployeeVacation(selected.id, { enabled: false })}
-                    className="px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-body text-label-sm hover:bg-light-primary-container"
+                    className="flex-1 sm:flex-none px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-body text-label-sm hover:bg-light-primary-container"
                   >
                     Finalizar vacaciones
                   </button>
@@ -1026,12 +1075,12 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
               <span className="font-body text-label-md text-light-on-surface-variant">
                 Enlace directo de invitación
               </span>
-              <div className="flex items-center gap-gutter-xs">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-xs">
                 <input
                   type="text"
                   readOnly
                   value={inviteDialog.inviteUrl}
-                  className="flex-1 min-h-[40px] px-3 py-1.5 rounded border border-light-outline bg-light-surface-container-low font-mono text-mono-sm text-light-on-surface"
+                  className="flex-1 min-w-0 min-h-[40px] px-3 py-1.5 rounded border border-light-outline bg-light-surface-container-low font-mono text-mono-sm text-light-on-surface"
                 />
                 <button
                   type="button"
@@ -1060,10 +1109,10 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                   Revocar invitación
                 </button>
               )}
-              <div className="flex flex-wrap items-center gap-gutter-sm ml-auto">
+              <div className="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto sm:ml-auto">
                 <a
                   href={inviteDialog.mailtoUrl}
-                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-2.5 rounded-md border border-light-primary text-light-primary font-body text-label-md hover:bg-light-surface-container-low"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded-md border border-light-primary text-light-primary font-body text-label-md hover:bg-light-surface-container-low"
                 >
                   <span className="material-symbols-outlined text-title-md">forward_to_inbox</span>
                   <span>Enviar desde mi correo</span>
@@ -1071,7 +1120,7 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                 <button
                   type="button"
                   onClick={() => setInviteDialog(null)}
-                  className="px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container"
+                  className="flex-1 sm:flex-none px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container"
                 >
                   Listo
                 </button>
@@ -1164,7 +1213,7 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-gutter-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
               <label className="flex flex-col gap-gutter-xs">
                 <span className="font-body text-label-md text-light-on-surface">Fecha de inicio</span>
                 <input
@@ -1175,7 +1224,7 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                     setVacStart(nextStart);
                     setVacEnd(addDaysToIsoDate(nextStart, Math.max(0, vacDays - 1)));
                   }}
-                  className="min-h-[40px] px-2.5 py-1.5 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm"
+                  className="w-full min-h-[40px] px-2.5 py-1.5 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm"
                 />
               </label>
               <label className="flex flex-col gap-gutter-xs">
@@ -1184,21 +1233,21 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                   type="date"
                   value={vacEnd}
                   onChange={(e) => setVacEnd(e.target.value)}
-                  className="min-h-[40px] px-2.5 py-1.5 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm"
+                  className="w-full min-h-[40px] px-2.5 py-1.5 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm"
                 />
               </label>
             </div>
 
             <div className="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1">
-              <div className="flex justify-between font-body text-body-sm">
+              <div className="flex justify-between gap-2 font-body text-body-sm">
                 <span className="text-light-on-surface-variant">Salario semanal base</span>
                 <span className="font-mono tabular-nums text-light-on-surface">{formatCop(selected.salaryCop)} COP</span>
               </div>
-              <div className="flex justify-between font-body text-body-sm">
+              <div className="flex justify-between gap-2 font-body text-body-sm">
                 <span className="text-light-on-surface-variant">Descuento aplicado</span>
                 <span className="font-mono tabular-nums text-success">$0 (Sin descuento)</span>
               </div>
-              <div className="flex justify-between font-body text-label-lg pt-1 mt-1 border-t border-light-outline-variant">
+              <div className="flex justify-between gap-2 font-body text-label-lg pt-1 mt-1 border-t border-light-outline-variant">
                 <span className="text-light-on-surface">Pago neto cada viernes</span>
                 <span className="font-mono tabular-nums text-light-primary">{formatCop(selected.salaryCop)} COP</span>
               </div>
@@ -1218,23 +1267,23 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                       setSavingVacation(false);
                     }
                   }}
-                  className="px-3 py-2 rounded border border-light-outline-variant text-light-error font-body text-label-md hover:bg-light-error-container"
+                  className="w-full sm:w-auto px-3 py-2 rounded border border-light-outline-variant text-light-error font-body text-label-md hover:bg-light-error-container"
                 >
                   Finalizar vacaciones
                 </button>
               )}
-              <div className="flex items-center gap-gutter-sm ml-auto">
+              <div className="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto sm:ml-auto">
                 <button
                   type="button"
                   onClick={() => setVacationModalOpen(false)}
-                  className="px-gutter-md py-2.5 rounded-md border border-light-outline-variant font-body text-label-md text-light-on-surface"
+                  className="flex-1 sm:flex-none px-gutter-md py-2.5 rounded-md border border-light-outline-variant font-body text-label-md text-light-on-surface"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingVacation}
-                  className="px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container disabled:opacity-60"
+                  className="flex-1 sm:flex-none px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container disabled:opacity-60"
                 >
                   {savingVacation
                     ? 'Guardando...'
@@ -1245,6 +1294,83 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
               </div>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Delete Employee Confirmation Modal */}
+      {deleteConfirmEmployee && (
+        <div
+          className="fixed inset-0 z-50 bg-light-scrim/50 flex items-center justify-center p-gutter-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-emp-title"
+        >
+          <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <header className="flex items-start justify-between gap-gutter-sm">
+              <div className="flex items-center gap-gutter-sm min-w-0">
+                <span className="w-10 h-10 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+                    delete_forever
+                  </span>
+                </span>
+                <div className="min-w-0">
+                  <h2 id="delete-emp-title" className="font-headline text-headline-md text-light-on-surface">
+                    Eliminar empleado
+                  </h2>
+                  <p className="font-mono text-mono-sm text-light-on-surface-variant truncate">
+                    {deleteConfirmEmployee.code} • {deleteConfirmEmployee.documentId}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingEmployee}
+                onClick={() => setDeleteConfirmEmployee(null)}
+                aria-label="Cerrar confirmación de eliminación"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low border border-light-outline-variant shrink-0"
+              >
+                <span className="material-symbols-outlined text-title-md">close</span>
+              </button>
+            </header>
+
+            <div className="rounded bg-light-error-container/35 border border-light-error/30 p-gutter-md flex flex-col gap-1">
+              <p className="font-body text-body-md text-light-on-surface">
+                ¿Deseas eliminar permanentemente a{' '}
+                <strong>{deleteConfirmEmployee.fullName}</strong>?
+              </p>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Se eliminarán su expediente, fila de nómina actual, invitaciones de acceso y registros operativos asociados. Esta acción no se puede deshacer.
+              </p>
+            </div>
+
+            {deleteError && (
+              <p className="rounded bg-light-error-container text-light-on-error-container px-gutter-md py-2 font-body text-body-sm">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-gutter-xs">
+              <button
+                type="button"
+                disabled={deletingEmployee}
+                onClick={() => setDeleteConfirmEmployee(null)}
+                className="w-full px-gutter-md py-2.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-label-md text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deletingEmployee}
+                onClick={handleConfirmDeleteEmployee}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-gutter-md py-2.5 rounded-md bg-light-error text-light-on-error font-body text-label-lg hover:opacity-90 disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  delete
+                </span>
+                <span>{deletingEmployee ? 'Eliminando...' : 'Confirmar eliminación'}</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>

@@ -816,7 +816,7 @@ export function EmployeeFormModal({
             {/* Section 3: Contratos */}
             {section === 'contratos' && (
               <div className="flex flex-col gap-gutter-md">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-headline text-title-md text-light-on-surface">
                       Gestión de contratos laborales
@@ -964,8 +964,8 @@ export function EmployeeFormModal({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2">
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
                     <h3 className="font-headline text-title-md text-light-on-surface">
                       Historial salarial semanal con vigencia
                     </h3>
@@ -1054,7 +1054,7 @@ export function EmployeeFormModal({
             {/* Section 5: Documentos */}
             {section === 'documentos' && (
               <div className="flex flex-col gap-gutter-md">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-headline text-title-md text-light-on-surface">
                       Documentos del expediente
@@ -1180,19 +1180,19 @@ export function EmployeeFormModal({
                 </span>
               </div>
             )}
-            <div className="flex items-center gap-gutter-sm">
+            <div className="flex flex-wrap items-center justify-end gap-gutter-sm w-full sm:w-auto">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="px-gutter-md py-2.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-label-md text-light-on-surface hover:bg-light-surface-container disabled:opacity-60"
+                className="flex-1 sm:flex-none px-gutter-md py-2.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-label-md text-light-on-surface hover:bg-light-surface-container disabled:opacity-60"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container disabled:opacity-75"
+                className="flex-1 sm:flex-none px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container disabled:opacity-75"
               >
                 {submitting
                   ? 'Guardando...'

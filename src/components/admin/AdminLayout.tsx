@@ -166,8 +166,8 @@ export function AdminLayout({
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-sm min-w-0">
+        <header className="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-lg py-gutter-sm lg:py-gutter-md flex flex-wrap items-center justify-between gap-2 sm:gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm min-w-[180px] flex-1">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -176,17 +176,17 @@ export function AdminLayout({
             >
               <span className="material-symbols-outlined text-title-lg">menu</span>
             </button>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface truncate">
                 {title}
               </h1>
-              <p className="font-body text-body-sm text-light-on-surface-variant">
+              <p className="font-body text-body-sm text-light-on-surface-variant truncate">
                 Lun 7 dic 2026 • {clockLabel} • America/Bogota
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-gutter-sm shrink-0 relative">
+          <div className="flex items-center gap-gutter-sm shrink-0 ml-auto relative max-w-full">
             {topAction}
 
             <button
