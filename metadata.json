@@ -1,0 +1,6 @@
+{
+  "name": "Maderacolor's — Control Empresarial",
+  "description": "Sistema integral de control empresarial, marcación de asistencia (QR y PIN), gestión de expedientes, horarios y liquidación de nómina para Maderacolor's Carpintería.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

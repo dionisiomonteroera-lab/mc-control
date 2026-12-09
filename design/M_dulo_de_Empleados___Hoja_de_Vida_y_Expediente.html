@@ -1,0 +1,589 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Módulo de Empleados — Hoja de Vida y Expediente | Maderacolor&#39;s</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b5d6e6cd2cc1fde5===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1B6E3E',
+        'on-success': '#FFFFFF',
+        'warning': '#9C6F00',
+        'on-warning': '#060606',
+        'light-primary': '#004548',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#075E62',
+        'light-on-primary-container': '#8FD5D9',
+        'light-secondary': '#7D5800',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEBF42',
+        'light-on-secondary-container': '#704E00',
+        'light-tertiary': '#5F310F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#7B4724',
+        'light-on-tertiary-container': '#FFB98F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF9',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF9',
+        'light-surface-dim': '#D8DADA',
+        'light-surface-bright': '#F8FAF9',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F4',
+        'light-surface-container': '#ECEEEE',
+        'light-surface-container-high': '#E6E9E8',
+        'light-surface-container-highest': '#E0E3E3',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DAE4E5',
+        'light-on-surface-variant': '#3F4949',
+        'light-outline': '#6F7979',
+        'light-outline-variant': '#BEC8C9',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EFF1F1',
+        'light-inverse-primary': '#8DD2D6',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#8DD2D6',
+        'dark-on-primary': '#003739',
+        'dark-primary-container': '#075E62',
+        'dark-on-primary-container': '#8FD5D9',
+        'dark-secondary': '#FABC40',
+        'dark-on-secondary': '#422D00',
+        'dark-secondary-container': '#C08900',
+        'dark-on-secondary-container': '#3C2800',
+        'dark-tertiary': '#FEB78B',
+        'dark-on-tertiary': '#502504',
+        'dark-tertiary-container': '#7B4724',
+        'dark-on-tertiary-container': '#FFB98F',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E3',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A3A',
+        'dark-surface-container-lowest': '#0B0F0F',
+        'dark-surface-container-low': '#191C1C',
+        'dark-surface-container': '#1D2020',
+        'dark-surface-container-high': '#272B2B',
+        'dark-surface-container-highest': '#323535',
+        'dark-on-surface': '#E0E3E3',
+        'dark-surface-variant': '#3F4949',
+        'dark-on-surface-variant': '#BEC8C9',
+        'dark-outline': '#899393',
+        'dark-outline-variant': '#3F4949',
+        'dark-inverse-surface': '#E0E3E3',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#1B686C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+
+    <!-- Persistent Admin Sidebar (Shell Parity) -->
+    <aside class="w-56 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between">
+      <div class="p-gutter-md flex flex-col gap-gutter-lg">
+        <!-- Brand Header -->
+        <div class="flex items-center gap-gutter-sm px-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD6tsVdsO6gWE68AKo2_4vFpf80UjZpC-kP70uVRocFcbmSBT61bVjlRv8PFZ_s_Y_EAzOvIKLyVh2u-Z1hmxMDL5U_VeE1f3x2IaWFy2iJLdghH9alZtQNb6oQvQ8BCCeKOHOdyIlZDbYUKzsGnfcj5a2sb_Z4eHm96MVT99vu_aYMWpAEgH3WgUPhjytCh7nusNnQ6NHrppKEih3xAXmA0xgN2cL_NDIU47t_u52s87unK83zD1iuamwJ" alt="Logo Maderacolor&#39;s carpintería" class="w-10 h-10 rounded object-cover border border-light-outline-variant shrink-0" data-stitch-original-src="9551aacad32fe7ce===../../uploads/logomc-33335b.jpg">
+          <div class="min-w-0">
+            <p class="font-headline text-title-lg text-light-primary leading-tight" data-design-text-token="title-lg">
+              Maderacolor&#39;s
+            </p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              Control Empresarial
+            </p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Menú administrativo" class="flex flex-col gap-gutter-xs">
+          <a href="#dashboard" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Dashboard</span>
+          </a>
+          <a href="#empleados" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded bg-light-primary text-light-on-primary">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">groups</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Empleados</span>
+          </a>
+          <a href="#asistencia" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">qr_code_scanner</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Asistencia</span>
+          </a>
+          <a href="#horarios" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Horarios</span>
+          </a>
+          <a href="#proyectos" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">carpenter</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Proyectos</span>
+          </a>
+          <a href="#pausas" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">coffee</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Pausas activas</span>
+          </a>
+          <a href="#horas-extras" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">more_time</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Horas extras</span>
+          </a>
+          <a href="#informes" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">assessment</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Informes</span>
+          </a>
+          <a href="#nomina" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Nómina</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Secondary Admin Links -->
+      <div class="p-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+        <a href="#auditoria" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">history_edu</span>
+          <span class="font-body text-body-md" data-design-text-token="body-md">Auditoría</span>
+        </a>
+        <a href="#configuracion" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+          <span class="font-body text-body-md" data-design-text-token="body-md">Configuración</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Bar (Shell Parity) -->
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+            Empleados y expediente
+          </h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Lun 7 dic 2026 • 03:56 p. m. • America/Bogota
+          </p>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="shrink-0 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Nuevo empleado</span>
+          </button>
+
+          <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant">
+            <span class="w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary flex items-center justify-center font-body text-label-md" data-design-text-token="label-md">
+              AG
+            </span>
+            <span class="font-body text-label-md text-light-on-surface pr-1" data-design-text-token="label-md">
+              Admin General
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Split Layout -->
+      <main class="flex-1 p-gutter-lg max-w-[1440px]">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left 4 Columns: Employee Directory -->
+          <section aria-label="Directorio de empleados" class="xl:col-span-4 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col">
+            <header class="p-gutter-md border-b border-light-outline-variant flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  Directorio
+                </h2>
+                <span class="px-gutter-sm py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant font-mono text-label-md tabular-nums" data-design-text-token="label-md">
+                  18 / 20
+                </span>
+              </div>
+
+              <!-- Search Input -->
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+                <input type="search" placeholder="Buscar por nombre, cédula o código" class="w-full min-h-[40px] pl-10 pr-gutter-md py-2 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+            </header>
+
+            <div class="divide-y divide-light-outline-variant">
+              <!-- Selected Employee -->
+              <button type="button" class="w-full text-left p-gutter-md bg-light-surface-variant/60 flex items-center justify-between gap-gutter-sm border-l-4 border-light-primary">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="w-10 h-10 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-body text-label-lg shrink-0" data-design-text-token="label-lg">
+                    CM
+                  </span>
+                  <div class="min-w-0">
+                    <p class="font-body text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Carlos Andrés Mejía</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">MC-004 • Ebanista</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md shrink-0" data-design-text-token="label-md">
+                  Activo
+                </span>
+              </button>
+
+              <button type="button" class="w-full text-left p-gutter-md hover:bg-light-surface-container-low flex items-center justify-between gap-gutter-sm transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="w-10 h-10 rounded-full bg-light-surface-container-high text-light-on-surface flex items-center justify-center font-body text-label-lg shrink-0" data-design-text-token="label-lg">
+                    JR
+                  </span>
+                  <div class="min-w-0">
+                    <p class="font-body text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Julián David Restrepo</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">MC-007 • Instalador</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md shrink-0" data-design-text-token="label-md">
+                  Activo
+                </span>
+              </button>
+
+              <button type="button" class="w-full text-left p-gutter-md hover:bg-light-surface-container-low flex items-center justify-between gap-gutter-sm transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="w-10 h-10 rounded-full bg-light-surface-container-high text-light-on-surface flex items-center justify-center font-body text-label-lg shrink-0" data-design-text-token="label-lg">
+                    LG
+                  </span>
+                  <div class="min-w-0">
+                    <p class="font-body text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Laura Valentina Gómez</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">MC-011 • Acabados</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md shrink-0" data-design-text-token="label-md">
+                  Activo
+                </span>
+              </button>
+
+              <button type="button" class="w-full text-left p-gutter-md hover:bg-light-surface-container-low flex items-center justify-between gap-gutter-sm transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="w-10 h-10 rounded-full bg-light-surface-container-high text-light-on-surface flex items-center justify-center font-body text-label-lg shrink-0" data-design-text-token="label-lg">
+                    MO
+                  </span>
+                  <div class="min-w-0">
+                    <p class="font-body text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Mateo Ospina Cardona</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">MC-012 • Instalador</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md shrink-0" data-design-text-token="label-md">
+                  Activo
+                </span>
+              </button>
+
+              <button type="button" class="w-full text-left p-gutter-md hover:bg-light-surface-container-low flex items-center justify-between gap-gutter-sm transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="w-10 h-10 rounded-full bg-light-surface-container-high text-light-on-surface flex items-center justify-center font-body text-label-lg shrink-0" data-design-text-token="label-lg">
+                    DR
+                  </span>
+                  <div class="min-w-0">
+                    <p class="font-body text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Diana Marcela Ríos</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">MC-015 • Corte CNC</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md shrink-0" data-design-text-token="label-md">
+                  Activo
+                </span>
+              </button>
+
+              <button type="button" class="w-full text-left p-gutter-md hover:bg-light-surface-container-low flex items-center justify-between gap-gutter-sm transition-colors duration-state-change">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="w-10 h-10 rounded-full bg-light-surface-container-high text-light-on-surface flex items-center justify-center font-body text-label-lg shrink-0" data-design-text-token="label-lg">
+                    HV
+                  </span>
+                  <div class="min-w-0">
+                    <p class="font-body text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Héctor Fabio Vélez</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">MC-018 • Auxiliar</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-md shrink-0" data-design-text-token="label-md">
+                  Incapacidad
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Right 8 Columns: Individual Employee File -->
+          <section aria-label="Expediente individual del empleado" class="xl:col-span-8 flex flex-col gap-gutter-md">
+
+            <!-- Employee Summary Header Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex flex-wrap items-start justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <span class="w-14 h-14 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-headline-md shrink-0" data-design-text-token="headline-md">
+                    CM
+                  </span>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-gutter-sm">
+                      <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+                        Carlos Andrés Mejía
+                      </h2>
+                      <span class="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md" data-design-text-token="label-md">
+                        Activo
+                      </span>
+                    </div>
+                    <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs" data-design-text-token="body-md">
+                      Código MC-004 • Ebanista • Producción y Taller
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 min-h-[40px] rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-label-md hover:bg-light-surface-container-low">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+                    <span class="text-label-md" data-design-text-token="label-md">Editar expediente</span>
+                  </button>
+                  <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 min-h-[40px] rounded-md bg-light-error-container text-light-on-error-container font-body text-label-md hover:opacity-90">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">block</span>
+                    <span class="text-label-md" data-design-text-token="label-md">Suspender</span>
+                  </button>
+                </div>
+              </header>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">
+                <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                  <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Contrato vigente</p>
+                  <p class="font-body text-label-lg text-light-on-surface mt-gutter-xs" data-design-text-token="label-lg">Término indefinido</p>
+                </div>
+                <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                  <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Salario básico vigente</p>
+                  <p class="font-mono text-mono-md text-light-on-surface tabular-nums mt-gutter-xs" data-design-text-token="mono-md">$2.450.000 COP</p>
+                </div>
+                <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                  <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Jornada asignada</p>
+                  <p class="font-body text-label-lg text-light-on-surface mt-gutter-xs" data-design-text-token="label-lg">Lun–Vie • 7 a. m. – 5 p. m.</p>
+                </div>
+              </div>
+            </article>
+
+            <!-- 11-Tab Record Navigation (Section 10.3) -->
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+              <nav aria-label="Pestañas del expediente" class="p-gutter-sm border-b border-light-outline-variant flex flex-wrap gap-gutter-xs">
+                <button type="button" onclick="switchTab(&#39;personal&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-body text-label-md" data-design-text-token="label-md">Información personal</button>
+                <button type="button" onclick="switchTab(&#39;laboral&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Información laboral</button>
+                <button type="button" onclick="switchTab(&#39;contratos&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Contratos</button>
+                <button type="button" onclick="switchTab(&#39;salarios&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Salarios</button>
+                <button type="button" onclick="switchTab(&#39;asistencia&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Asistencia</button>
+                <button type="button" onclick="switchTab(&#39;extras&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Horas extras</button>
+                <button type="button" onclick="switchTab(&#39;pausas&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Pausas activas</button>
+                <button type="button" onclick="switchTab(&#39;proyectos&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Proyectos</button>
+                <button type="button" onclick="switchTab(&#39;observaciones&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Observaciones</button>
+                <button type="button" onclick="switchTab(&#39;nomina&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Nómina</button>
+                <button type="button" onclick="switchTab(&#39;documentos&#39;, this)" class="exp-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md" data-design-text-token="label-md">Documentos</button>
+              </nav>
+
+              <!-- Tab Panel 1: Información Personal (Visible by default) -->
+              <div id="tab-personal" class="exp-panel p-gutter-lg flex flex-col gap-gutter-md">
+                <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  Datos personales
+                </h3>
+                <dl class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Nombres y apellidos</dt>
+                    <dd class="font-body text-body-lg text-light-on-surface mt-gutter-xs" data-design-text-token="body-lg">Carlos Andrés Mejía Zuluaga</dd>
+                  </div>
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Identificación</dt>
+                    <dd class="font-mono text-mono-md text-light-on-surface tabular-nums mt-gutter-xs" data-design-text-token="mono-md">CC 1.037.642.819</dd>
+                  </div>
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Fecha de nacimiento</dt>
+                    <dd class="font-body text-body-lg text-light-on-surface mt-gutter-xs" data-design-text-token="body-lg">14 ago 1991 (35 años)</dd>
+                  </div>
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Teléfono móvil</dt>
+                    <dd class="font-mono text-mono-md text-light-on-surface tabular-nums mt-gutter-xs" data-design-text-token="mono-md">+57 314 582 9041</dd>
+                  </div>
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Correo electrónico</dt>
+                    <dd class="font-body text-body-lg text-light-on-surface mt-gutter-xs" data-design-text-token="body-lg">carlos.mejia@maderacolors.co</dd>
+                  </div>
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Dirección de residencia</dt>
+                    <dd class="font-body text-body-lg text-light-on-surface mt-gutter-xs" data-design-text-token="body-lg">Cl 48 #65-22, Itagüí, Antioquia</dd>
+                  </div>
+                  <div class="md:col-span-2 rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Contacto de emergencia</dt>
+                    <dd class="font-body text-body-lg text-light-on-surface mt-gutter-xs" data-design-text-token="body-lg">Martha Lucía Zuluaga (Madre) • +57 310 412 7730</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <!-- Tab Panel 2: Información Laboral (Hidden by default) -->
+              <div id="tab-laboral" class="exp-panel hidden p-gutter-lg flex flex-col gap-gutter-md">
+                <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  Información laboral y contractual
+                </h3>
+                <dl class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Código interno</dt>
+                    <dd class="font-mono text-mono-md text-light-on-surface mt-gutter-xs" data-design-text-token="mono-md">MC-004</dd>
+                  </div>
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Cargo y departamento</dt>
+                    <dd class="font-body text-body-lg text-light-on-surface mt-gutter-xs" data-design-text-token="body-lg">Ebanista • Producción y Taller</dd>
+                  </div>
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Fecha de contratación</dt>
+                    <dd class="font-body text-body-lg text-light-on-surface mt-gutter-xs" data-design-text-token="body-lg">02 feb 2023</dd>
+                  </div>
+                  <div class="rounded bg-light-surface-container-low p-gutter-sm">
+                    <dt class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Modalidad de remuneración</dt>
+                    <dd class="font-body text-body-lg text-light-on-surface mt-gutter-xs" data-design-text-token="body-lg">Salario mensual + horas extras</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <!-- Tab Panel 3: Salarios (Hidden by default) -->
+              <div id="tab-salarios" class="exp-panel hidden p-gutter-lg flex flex-col gap-gutter-md">
+                <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  Historial salarial con vigencia
+                </h3>
+                <div class="divide-y divide-light-outline-variant rounded border border-light-outline-variant">
+                  <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+                    <div>
+                      <p class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">$2.450.000 COP</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Vigente desde 01 ene 2026</p>
+                    </div>
+                    <span class="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md" data-design-text-token="label-md">Vigente</span>
+                  </div>
+                  <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+                    <div>
+                      <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">$2.200.000 COP</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">01 ene 2025 – 31 dic 2025</p>
+                    </div>
+                    <span class="px-gutter-sm py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant font-body text-label-md" data-design-text-token="label-md">Histórico</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Generic Placeholder Panel for remaining tabs -->
+              <div id="tab-generic" class="exp-panel hidden p-gutter-lg flex flex-col gap-gutter-sm">
+                <h3 id="tab-generic-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  Historial del módulo
+                </h3>
+                <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                  Registros históricos auditables de Carlos Andrés Mejía (MC-004) asociados a esta pestaña del expediente.
+                </p>
+              </div>
+
+            </div>
+
+          </section>
+
+        </div>
+      </main>
+
+    </div>
+
+  </div>
+
+  <script>
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.exp-panel').forEach(function (p) {
+        p.classList.add('hidden');
+      });
+      var target = document.getElementById('tab-' + tabId);
+      if (target) {
+        target.classList.remove('hidden');
+      } else {
+        var generic = document.getElementById('tab-generic');
+        document.getElementById('tab-generic-title').textContent = btn.textContent;
+        generic.classList.remove('hidden');
+      }
+      document.querySelectorAll('.exp-tab').forEach(function (t) {
+        t.classList.remove('bg-light-primary', 'text-light-on-primary');
+        t.classList.add('bg-light-surface-container-low', 'text-light-on-surface-variant');
+      });
+      btn.classList.add('bg-light-primary', 'text-light-on-primary');
+      btn.classList.remove('bg-light-surface-container-low', 'text-light-on-surface-variant');
+    }
+  </script>
+
+
+</body></html>

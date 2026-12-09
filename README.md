@@ -1,11 +1,30 @@
-<div align="center">
+# Maderacolor's — Control Empresarial
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Aplicación web de control de asistencia (QR taller y PIN exterior), gestión integral de expedientes, configuración de jornadas y tarifas globales de horas extras, informes semanales, liquidación de nómina y acceso con invitaciones por correo sobre **Firebase Auth + Cloud Firestore**.
 
-  <h1>Built with AI Studio</h2>
+## Despliegue en Vercel
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+El proyecto está configurado para desplegarse en Vercel con **Vite + React + TypeScript** (`vercel.json` y `.vercelignore`) y función serverless `/api/send-invite.ts` para envío automático de correos de invitación.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+### 1. Subir a Vercel
+1. Sube este repositorio a GitHub e impórtalo en [Vercel](https://vercel.com/new).
+2. Verifica la configuración detectada:
+   - **Framework Preset**: `Vite`
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+3. *(Opcional — para envío automático de invitaciones por correo)* En **Project Settings → Environment Variables**, agrega:
+   - `RESEND_API_KEY`: tu clave gratuita de [Resend](https://resend.com).
+   - `RESEND_FROM_EMAIL`: remitente verificado (o usa `onboarding@resend.dev` en pruebas).
+   - *(Si no agregas `RESEND_API_KEY`, la app igual genera el enlace único de invitación, soporta vínculo directo de Firebase si está activo y abre el correo prellenado `mailto:`.)*
+4. Haz clic en **Deploy**.
 
-</div>
+### 2. Autorizar tu dominio de Vercel en Firebase Authentication
+1. Abre [Firebase Console](https://console.firebase.google.com/project/refined-era-svc14/authentication/settings).
+2. En **Authentication → Settings → Authorized domains**, haz clic en **Add domain** y agrega tu dominio de Vercel (por ejemplo `tu-app.vercel.app`).
+3. *(Opcional)* Si deseas que los empleados y el administrador también puedan entrar con enlace mágico sin cuenta Google, activa **Email/Password → Email link (passwordless sign-in)** en **Sign-in method**.
+
+## Scripts disponibles
+- `npm run dev` — Inicia el servidor local en el puerto `3000`.
+- `npm run build` — Genera el paquete de producción en `dist/`.
+- `npm run preview` — Previsualiza el build de producción localmente.
+- `npm run lint` — Ejecuta verificación estricta de tipos TypeScript (`tsc --noEmit`).

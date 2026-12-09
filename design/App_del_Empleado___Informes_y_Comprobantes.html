@@ -1,0 +1,401 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App del Empleado — Informes y Comprobantes | Maderacolor&#39;s</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b5d6e6cd2cc1fde5===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1B6E3E',
+        'on-success': '#FFFFFF',
+        'warning': '#9C6F00',
+        'on-warning': '#060606',
+        'light-primary': '#004548',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#075E62',
+        'light-on-primary-container': '#8FD5D9',
+        'light-secondary': '#7D5800',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEBF42',
+        'light-on-secondary-container': '#704E00',
+        'light-tertiary': '#5F310F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#7B4724',
+        'light-on-tertiary-container': '#FFB98F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF9',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF9',
+        'light-surface-dim': '#D8DADA',
+        'light-surface-bright': '#F8FAF9',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F4',
+        'light-surface-container': '#ECEEEE',
+        'light-surface-container-high': '#E6E9E8',
+        'light-surface-container-highest': '#E0E3E3',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DAE4E5',
+        'light-on-surface-variant': '#3F4949',
+        'light-outline': '#6F7979',
+        'light-outline-variant': '#BEC8C9',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EFF1F1',
+        'light-inverse-primary': '#8DD2D6',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#8DD2D6',
+        'dark-on-primary': '#003739',
+        'dark-primary-container': '#075E62',
+        'dark-on-primary-container': '#8FD5D9',
+        'dark-secondary': '#FABC40',
+        'dark-on-secondary': '#422D00',
+        'dark-secondary-container': '#C08900',
+        'dark-on-secondary-container': '#3C2800',
+        'dark-tertiary': '#FEB78B',
+        'dark-on-tertiary': '#502504',
+        'dark-tertiary-container': '#7B4724',
+        'dark-on-tertiary-container': '#FFB98F',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E3',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A3A',
+        'dark-surface-container-lowest': '#0B0F0F',
+        'dark-surface-container-low': '#191C1C',
+        'dark-surface-container': '#1D2020',
+        'dark-surface-container-high': '#272B2B',
+        'dark-surface-container-highest': '#323535',
+        'dark-on-surface': '#E0E3E3',
+        'dark-surface-variant': '#3F4949',
+        'dark-on-surface-variant': '#BEC8C9',
+        'dark-outline': '#899393',
+        'dark-outline-variant': '#3F4949',
+        'dark-inverse-surface': '#E0E3E3',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#1B686C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-md mx-auto bg-light-surface flex flex-col pb-24">
+
+    <!-- Top App Header (Shell Parity) -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin py-3 flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD6tsVdsO6gWE68AKo2_4vFpf80UjZpC-kP70uVRocFcbmSBT61bVjlRv8PFZ_s_Y_EAzOvIKLyVh2u-Z1hmxMDL5U_VeE1f3x2IaWFy2iJLdghH9alZtQNb6oQvQ8BCCeKOHOdyIlZDbYUKzsGnfcj5a2sb_Z4eHm96MVT99vu_aYMWpAEgH3WgUPhjytCh7nusNnQ6NHrppKEih3xAXmA0xgN2cL_NDIU47t_u52s87unK83zD1iuamwJ" alt="Logo Maderacolor&#39;s carpintería" class="w-10 h-10 rounded object-cover border border-light-outline-variant shrink-0" data-stitch-original-src="9551aacad32fe7ce===../../uploads/logomc-33335b.jpg">
+        <div class="min-w-0">
+          <p class="font-headline text-title-md text-light-primary leading-tight" data-design-text-token="title-md">
+            Maderacolor&#39;s
+          </p>
+          <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">
+            Carlos Andrés Mejía • Ebanista
+          </p>
+        </div>
+      </div>
+
+      <!-- Sync Status Badge -->
+      <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant shrink-0">
+        <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" class="inline-block w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span class="font-body text-label-md" data-design-text-token="label-md">En línea</span>
+      </span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+
+      <div class="flex items-baseline justify-between gap-gutter-sm">
+        <h1 class="font-headline text-headline-lg-mobile text-light-on-surface" data-design-text-token="headline-lg-mobile">
+          Mis informes
+        </h1>
+        <span class="font-body text-body-sm text-light-on-surface-variant shrink-0" data-design-text-token="body-sm">
+          Dic 2026
+        </span>
+      </div>
+
+      <!-- Segmented Tab Switcher -->
+      <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-md bg-light-surface-container-low border border-light-outline-variant" role="tablist" aria-label="Vistas del empleado">
+        <button type="button" role="tab" aria-selected="true" onclick="switchEmpTab(&#39;semana&#39;, this)" class="emp-tab py-2 px-2 rounded bg-light-primary text-light-on-primary font-body text-label-md text-center" data-design-text-token="label-md">
+          Mi semana
+        </button>
+        <button type="button" role="tab" aria-selected="false" onclick="switchEmpTab(&#39;historial&#39;, this)" class="emp-tab py-2 px-2 rounded text-light-on-surface-variant font-body text-label-md text-center" data-design-text-token="label-md">
+          Historial
+        </button>
+        <button type="button" role="tab" aria-selected="false" onclick="switchEmpTab(&#39;pagos&#39;, this)" class="emp-tab py-2 px-2 rounded text-light-on-surface-variant font-body text-label-md text-center" data-design-text-token="label-md">
+          Pagos
+        </button>
+      </div>
+
+      <!-- Tab 1: Mi Semana (Visible by default) -->
+      <section id="emp-panel-semana" class="emp-panel flex flex-col gap-gutter-md" aria-label="Informe semanal de horas">
+
+        <!-- Weekly Summary Cards (Separated Ordinary, Extras, Weekend) -->
+        <div class="grid grid-cols-3 gap-gutter-xs items-stretch">
+          <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col justify-between">
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ordinarias</span>
+            <p class="font-mono text-mono-md text-light-on-surface tabular-nums mt-gutter-xs" data-design-text-token="mono-md">39h 56m</p>
+          </div>
+          <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col justify-between">
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Extras L–V</span>
+            <p class="font-mono text-mono-md text-light-secondary tabular-nums mt-gutter-xs" data-design-text-token="mono-md">03h 00m</p>
+          </div>
+          <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col justify-between">
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Fin semana</span>
+            <p class="font-mono text-mono-md text-light-primary tabular-nums mt-gutter-xs" data-design-text-token="mono-md">04h 00m</p>
+          </div>
+        </div>
+
+        <!-- Monday to Friday Breakdown (Section 11.2) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
+          <header class="px-gutter-md py-3 border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between">
+            <h2 class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">
+              Jornada semanal (Lun–Vie)
+            </h2>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              1 dic – 7 dic
+            </span>
+          </header>
+
+          <div class="divide-y divide-light-outline-variant">
+            <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Lunes 7 dic</span>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">7h 56m ord.</span>
+                <span class="px-2 py-0.5 rounded-full bg-light-surface-variant text-light-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">+0h</span>
+              </div>
+            </div>
+            <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Viernes 4 dic</span>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">8h 00m ord.</span>
+                <span class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">+1h ext</span>
+              </div>
+            </div>
+            <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Jueves 3 dic</span>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">8h 00m ord.</span>
+                <span class="px-2 py-0.5 rounded-full bg-light-surface-variant text-light-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">+0h</span>
+              </div>
+            </div>
+            <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Miércoles 2 dic</span>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">8h 00m ord.</span>
+                <span class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">+2h ext</span>
+              </div>
+            </div>
+            <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Martes 1 dic</span>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">8h 00m ord.</span>
+                <span class="px-2 py-0.5 rounded-full bg-light-surface-variant text-light-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">+0h</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Weekend Separate Block (Section 9 & 11.3) -->
+        <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div>
+            <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Sábado 5 dic (Extraordinario)</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Clasificación independiente • Taller QR</p>
+          </div>
+          <span class="font-mono text-mono-md text-light-primary tabular-nums shrink-0" data-design-text-token="mono-md">04h 00m</span>
+        </article>
+      </section>
+
+      <!-- Tab 2: Historial (Hidden by default) -->
+      <section id="emp-panel-historial" class="emp-panel hidden flex flex-col gap-gutter-sm" aria-label="Historial de marcaciones">
+        <article class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant">
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div>
+              <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Hoy • 2 sesiones (QR)</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">2 pausas activas • Cocina Integral Nogal</p>
+            </div>
+            <span class="font-mono text-mono-sm text-light-primary tabular-nums shrink-0" data-design-text-token="mono-sm">07h 56m</span>
+          </div>
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div>
+              <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Sáb 5 dic • 1 sesión (QR)</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">08:00 a. m. – 12:00 p. m. • Fin de semana</p>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-sm">04h 00m</span>
+          </div>
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div>
+              <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Vie 4 dic • Exterior (PIN)</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Edificio Laureles • Instalación puertas</p>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-sm">09h 00m</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Tab 3: Comprobantes de Pago (Hidden by default) -->
+      <section id="emp-panel-pagos" class="emp-panel hidden flex flex-col gap-gutter-sm" aria-label="Mis comprobantes de pago">
+        <article class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <p class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Quincena 1 — Dic 2026</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">01 dic – 15 dic • Preliminar en revisión</p>
+            </div>
+            <span class="px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-md shrink-0" data-design-text-token="label-md">En revisión</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Neto estimado</span>
+            <span class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">$1.431.000 COP</span>
+          </div>
+        </article>
+
+        <article class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <p class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Quincena 2 — Nov 2026</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">16 nov – 30 nov • Pagado 30 nov</p>
+            </div>
+            <span class="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md shrink-0" data-design-text-token="label-md">Pagado</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Neto pagado</span>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">$1.398.500 COP</span>
+          </div>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Shell Parity) -->
+    <nav aria-label="Navegación del empleado" class="fixed bottom-0 left-0 right-0 z-20 max-w-md mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-xs py-2 grid grid-cols-5 gap-gutter-xs">
+      <a href="#marcacion" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">fingerprint</span>
+        <span class="font-body text-body-sm" data-design-text-token="body-sm">Marcar</span>
+      </a>
+      <a href="#historial" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">history</span>
+        <span class="font-body text-body-sm" data-design-text-token="body-sm">Historial</span>
+      </a>
+      <a href="#horario" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+        <span class="font-body text-body-sm" data-design-text-token="body-sm">Horario</span>
+      </a>
+      <a href="#informes" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-primary">
+        <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bar_chart</span>
+        <span class="font-body text-label-md" data-design-text-token="label-md">Informes</span>
+      </a>
+      <a href="#comprobantes" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+        <span class="font-body text-body-sm" data-design-text-token="body-sm">Pagos</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    function switchEmpTab(tabId, btn) {
+      document.querySelectorAll('.emp-panel').forEach(function (p) {
+        p.classList.add('hidden');
+      });
+      document.getElementById('emp-panel-' + tabId).classList.remove('hidden');
+      document.querySelectorAll('.emp-tab').forEach(function (t) {
+        t.classList.remove('bg-light-primary', 'text-light-on-primary');
+        t.classList.add('text-light-on-surface-variant');
+        t.setAttribute('aria-selected', 'false');
+      });
+      btn.classList.add('bg-light-primary', 'text-light-on-primary');
+      btn.classList.remove('text-light-on-surface-variant');
+      btn.setAttribute('aria-selected', 'true');
+    }
+  </script>
+
+
+</body></html>

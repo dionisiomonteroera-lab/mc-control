@@ -1,0 +1,663 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Administrativo — Control Empresarial | Maderacolor&#39;s</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b5d6e6cd2cc1fde5===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1B6E3E',
+        'on-success': '#FFFFFF',
+        'warning': '#9C6F00',
+        'on-warning': '#060606',
+        'light-primary': '#004548',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#075E62',
+        'light-on-primary-container': '#8FD5D9',
+        'light-secondary': '#7D5800',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEBF42',
+        'light-on-secondary-container': '#704E00',
+        'light-tertiary': '#5F310F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#7B4724',
+        'light-on-tertiary-container': '#FFB98F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF9',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF9',
+        'light-surface-dim': '#D8DADA',
+        'light-surface-bright': '#F8FAF9',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F4',
+        'light-surface-container': '#ECEEEE',
+        'light-surface-container-high': '#E6E9E8',
+        'light-surface-container-highest': '#E0E3E3',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DAE4E5',
+        'light-on-surface-variant': '#3F4949',
+        'light-outline': '#6F7979',
+        'light-outline-variant': '#BEC8C9',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EFF1F1',
+        'light-inverse-primary': '#8DD2D6',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#8DD2D6',
+        'dark-on-primary': '#003739',
+        'dark-primary-container': '#075E62',
+        'dark-on-primary-container': '#8FD5D9',
+        'dark-secondary': '#FABC40',
+        'dark-on-secondary': '#422D00',
+        'dark-secondary-container': '#C08900',
+        'dark-on-secondary-container': '#3C2800',
+        'dark-tertiary': '#FEB78B',
+        'dark-on-tertiary': '#502504',
+        'dark-tertiary-container': '#7B4724',
+        'dark-on-tertiary-container': '#FFB98F',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E3',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A3A',
+        'dark-surface-container-lowest': '#0B0F0F',
+        'dark-surface-container-low': '#191C1C',
+        'dark-surface-container': '#1D2020',
+        'dark-surface-container-high': '#272B2B',
+        'dark-surface-container-highest': '#323535',
+        'dark-on-surface': '#E0E3E3',
+        'dark-surface-variant': '#3F4949',
+        'dark-on-surface-variant': '#BEC8C9',
+        'dark-outline': '#899393',
+        'dark-outline-variant': '#3F4949',
+        'dark-inverse-surface': '#E0E3E3',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#1B686C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+
+    <!-- Persistent Admin Sidebar -->
+    <aside class="w-56 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between">
+      <div class="p-gutter-md flex flex-col gap-gutter-lg">
+        <!-- Brand Header -->
+        <div class="flex items-center gap-gutter-sm px-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD6tsVdsO6gWE68AKo2_4vFpf80UjZpC-kP70uVRocFcbmSBT61bVjlRv8PFZ_s_Y_EAzOvIKLyVh2u-Z1hmxMDL5U_VeE1f3x2IaWFy2iJLdghH9alZtQNb6oQvQ8BCCeKOHOdyIlZDbYUKzsGnfcj5a2sb_Z4eHm96MVT99vu_aYMWpAEgH3WgUPhjytCh7nusNnQ6NHrppKEih3xAXmA0xgN2cL_NDIU47t_u52s87unK83zD1iuamwJ" alt="Logo Maderacolor&#39;s carpintería" class="w-10 h-10 rounded object-cover border border-light-outline-variant shrink-0" data-stitch-original-src="9551aacad32fe7ce===../../uploads/logomc-33335b.jpg">
+          <div class="min-w-0">
+            <p class="font-headline text-title-lg text-light-primary leading-tight" data-design-text-token="title-lg">
+              Maderacolor&#39;s
+            </p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              Control Empresarial
+            </p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Menú administrativo" class="flex flex-col gap-gutter-xs">
+          <a href="#dashboard" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded bg-light-primary text-light-on-primary">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dashboard</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="#empleados" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">groups</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Empleados</span>
+          </a>
+          <a href="#asistencia" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">qr_code_scanner</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Asistencia</span>
+          </a>
+          <a href="#horarios" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Horarios</span>
+          </a>
+          <a href="#proyectos" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">carpenter</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Proyectos</span>
+          </a>
+          <a href="#pausas" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">coffee</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Pausas activas</span>
+          </a>
+          <a href="#horas-extras" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">more_time</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Horas extras</span>
+          </a>
+          <a href="#informes" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">assessment</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Informes</span>
+          </a>
+          <a href="#nomina" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Nómina</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Secondary Admin Links -->
+      <div class="p-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+        <a href="#auditoria" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">history_edu</span>
+          <span class="font-body text-body-md" data-design-text-token="body-md">Auditoría</span>
+        </a>
+        <a href="#configuracion" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+          <span class="font-body text-body-md" data-design-text-token="body-md">Configuración</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+            Dashboard administrativo
+          </h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Lun 7 dic 2026 • 03:56 p. m. • America/Bogota
+          </p>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="openQrPreview()" class="shrink-0 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">qr_code_2</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">QR del taller</span>
+          </button>
+
+          <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant">
+            <span class="w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary flex items-center justify-center font-body text-label-md" data-design-text-token="label-md">
+              AG
+            </span>
+            <span class="font-body text-label-md text-light-on-surface pr-1" data-design-text-token="label-md">
+              Admin General
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Dashboard Content -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px]">
+
+        <!-- Primary KPI Cards -->
+        <section aria-label="Indicadores principales de jornada" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+          <!-- KPI 1: Total Empleados -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Total empleados</span>
+              <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">badge</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-light-on-surface tabular-nums" data-design-text-token="mono-lg">18</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs" data-design-text-token="body-sm">
+                15 activos hoy • 3 ausentes
+              </p>
+            </div>
+          </article>
+
+          <!-- KPI 2: Trabajando en Taller -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">En taller (QR)</span>
+              <span class="material-symbols-outlined text-success text-title-lg" aria-hidden="true">precision_manufacturing</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-light-on-surface tabular-nums" data-design-text-token="mono-lg">11</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs" data-design-text-token="body-sm">
+                14 entradas • 3 salidas hoy
+              </p>
+            </div>
+          </article>
+
+          <!-- KPI 3: Fuera del Taller -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Fuera del taller (PIN)</span>
+              <span class="material-symbols-outlined text-light-secondary text-title-lg" aria-hidden="true">location_on</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-light-on-surface tabular-nums" data-design-text-token="mono-lg">4</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs" data-design-text-token="body-sm">
+                3 proyectos externos activos
+              </p>
+            </div>
+          </article>
+
+          <!-- KPI 4: Horas Acumuladas -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Horas acumuladas hoy</span>
+              <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">schedule</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-light-on-surface tabular-nums" data-design-text-token="mono-lg">104h 30m</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs" data-design-text-token="body-sm">
+                96h ord. • 8h 30m extras
+              </p>
+            </div>
+          </article>
+        </section>
+
+        <!-- Secondary Operational Strip -->
+        <section aria-label="Resumen operativo del día" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+          <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div>
+              <p class="font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Pausas activas realizadas</p>
+              <p class="font-mono text-title-lg text-light-on-surface tabular-nums mt-gutter-xs" data-design-text-token="title-lg">26 de 30</p>
+            </div>
+            <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container shrink-0">
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">coffee</span>
+              <span class="font-body text-label-md" data-design-text-token="label-md">2 en curso</span>
+            </span>
+          </div>
+
+          <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div>
+              <p class="font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Observaciones recientes</p>
+              <p class="font-mono text-title-lg text-light-on-surface tabular-nums mt-gutter-xs" data-design-text-token="title-lg">6 hoy</p>
+            </div>
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant shrink-0">
+              <span class="font-body text-label-md" data-design-text-token="label-md">2 novedades</span>
+            </span>
+          </div>
+
+          <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div>
+              <p class="font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Informes pendientes</p>
+              <p class="font-mono text-title-lg text-light-on-surface tabular-nums mt-gutter-xs" data-design-text-token="title-lg">3 por revisar</p>
+            </div>
+            <a href="#informes" class="font-body text-label-md text-light-primary hover:underline shrink-0" data-design-text-token="label-md">
+              Revisar informes
+            </a>
+          </div>
+        </section>
+
+        <!-- Main 12-Column Split: Live Personnel Table + Side Panels -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left 8 Columns: Live Attendance Table -->
+          <section aria-label="Asistencia en tiempo real" class="xl:col-span-8 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col">
+            <header class="p-gutter-md border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  Asistencia en vivo
+                </h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                  Sesiones abiertas, marcaciones exteriores y pausas activas del día
+                </p>
+              </div>
+
+              <!-- Filter Chips -->
+              <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Filtrar por estado">
+                <button type="button" onclick="filterTable(&#39;all&#39;, this)" class="filter-btn px-gutter-sm py-1.5 rounded-full bg-light-primary text-light-on-primary font-body text-label-md" data-design-text-token="label-md">
+                  Todos (6)
+                </button>
+                <button type="button" onclick="filterTable(&#39;taller&#39;, this)" class="filter-btn px-gutter-sm py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-body text-label-md hover:bg-light-surface-container" data-design-text-token="label-md">
+                  En taller
+                </button>
+                <button type="button" onclick="filterTable(&#39;exterior&#39;, this)" class="filter-btn px-gutter-sm py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-body text-label-md hover:bg-light-surface-container" data-design-text-token="label-md">
+                  Exterior
+                </button>
+                <button type="button" onclick="filterTable(&#39;ausente&#39;, this)" class="filter-btn px-gutter-sm py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-body text-label-md hover:bg-light-surface-container" data-design-text-token="label-md">
+                  Ausentes
+                </button>
+              </div>
+            </header>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
+                    <th class="px-3 py-3 font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Empleado</th>
+                    <th class="px-3 py-3 font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Estado</th>
+                    <th class="px-3 py-3 font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Método / Proyecto</th>
+                    <th class="px-3 py-3 font-body text-label-md text-light-on-surface-variant text-right" data-design-text-token="label-md">Último evento</th>
+                    <th class="px-3 py-3 font-body text-label-md text-light-on-surface-variant text-right" data-design-text-token="label-md">Hoy</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-tbody" class="divide-y divide-light-outline-variant">
+                  <tr data-status="taller" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-3 py-3">
+                      <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Carlos Andrés Mejía</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ebanista • Sesión #2</p>
+                    </td>
+                    <td class="px-3 py-3">
+                      <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md" data-design-text-token="label-md">
+                        En turno
+                      </span>
+                    </td>
+                    <td class="px-3 py-3">
+                      <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">QR Taller Principal</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Cocina Integral Nogal</p>
+                    </td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">01:00 p. m.</td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">07h 56m</td>
+                  </tr>
+
+                  <tr data-status="exterior" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-3 py-3">
+                      <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Julián David Restrepo</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Instalador • Sesión #2</p>
+                    </td>
+                    <td class="px-3 py-3">
+                      <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-md" data-design-text-token="label-md">
+                        Exterior
+                      </span>
+                    </td>
+                    <td class="px-3 py-3">
+                      <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">PIN • Edificio Laureles</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Cra 76 #34-18</p>
+                    </td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">02:15 p. m.</td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">07h 40m</td>
+                  </tr>
+
+                  <tr data-status="taller" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-3 py-3">
+                      <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Laura Valentina Gómez</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Acabados • Pausa #2</p>
+                    </td>
+                    <td class="px-3 py-3">
+                      <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-md" data-design-text-token="label-md">
+                        Pausa activa
+                      </span>
+                    </td>
+                    <td class="px-3 py-3">
+                      <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">QR Taller Principal</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Puertas Roble Envigado</p>
+                    </td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">03:45 p. m.</td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">07h 50m</td>
+                  </tr>
+
+                  <tr data-status="exterior" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-3 py-3">
+                      <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Mateo Ospina Cardona</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Instalador • Sesión #1</p>
+                    </td>
+                    <td class="px-3 py-3">
+                      <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-md" data-design-text-token="label-md">
+                        Exterior
+                      </span>
+                    </td>
+                    <td class="px-3 py-3">
+                      <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">PIN • Clínica El Poblado</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Mobiliario recepción</p>
+                    </td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">01:30 p. m.</td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">07h 15m</td>
+                  </tr>
+
+                  <tr data-status="taller" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-3 py-3">
+                      <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Diana Marcela Ríos</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Corte CNC • Sesión #2</p>
+                    </td>
+                    <td class="px-3 py-3">
+                      <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md" data-design-text-token="label-md">
+                        En turno
+                      </span>
+                    </td>
+                    <td class="px-3 py-3">
+                      <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">QR Taller Principal</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Closets Cedro Sur</p>
+                    </td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">01:05 p. m.</td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">07h 51m</td>
+                  </tr>
+
+                  <tr data-status="ausente" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-3 py-3">
+                      <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Héctor Fabio Vélez</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Auxiliar • Sin marcación</p>
+                    </td>
+                    <td class="px-3 py-3">
+                      <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-error-container text-light-on-error-container font-body text-label-md" data-design-text-token="label-md">
+                        Ausente
+                      </span>
+                    </td>
+                    <td class="px-3 py-3">
+                      <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Incapacidad médica</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Vigencia hasta 8 dic</p>
+                    </td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">—</td>
+                    <td class="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">00h 00m</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Right 4 Columns: Recent Observations & Active Projects -->
+          <div class="xl:col-span-4 flex flex-col gap-gutter-md">
+
+            <!-- Recent Observations -->
+            <section aria-label="Observaciones recientes" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  Observaciones recientes
+                </h2>
+                <a href="#observaciones" class="font-body text-label-md text-light-primary hover:underline shrink-0" data-design-text-token="label-md">
+                  Ver todas
+                </a>
+              </header>
+
+              <div class="flex flex-col gap-gutter-sm">
+                <article class="rounded bg-light-surface-container-low p-gutter-sm flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-xs">
+                    <span class="font-body text-label-md text-light-on-surface" data-design-text-token="label-md">Julián David Restrepo</span>
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">02:15 p. m.</span>
+                  </div>
+                  <p class="font-body text-body-sm text-light-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                    Demora de 20 min en portería de Edificio Laureles por descarga de láminas.
+                  </p>
+                </article>
+
+                <article class="rounded bg-light-surface-container-low p-gutter-sm flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-xs">
+                    <span class="font-body text-label-md text-light-on-surface" data-design-text-token="label-md">Mateo Ospina Cardona</span>
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">01:30 p. m.</span>
+                  </div>
+                  <p class="font-body text-body-sm text-light-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                    Instalación de mesón de recepción finalizada según plano aprobado.
+                  </p>
+                </article>
+              </div>
+            </section>
+
+            <!-- Active Projects -->
+            <section aria-label="Proyectos atendidos hoy" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  Proyectos atendidos
+                </h2>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                  5 activos
+                </span>
+              </header>
+
+              <div class="divide-y divide-light-outline-variant">
+                <div class="py-2.5 flex items-center justify-between gap-gutter-sm">
+                  <div class="min-w-0">
+                    <p class="font-body text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Cocina Integral Nogal</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Taller Principal • 4 operarios</p>
+                  </div>
+                  <span class="px-gutter-sm py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant font-body text-label-md shrink-0" data-design-text-token="label-md">
+                    Taller
+                  </span>
+                </div>
+
+                <div class="py-2.5 flex items-center justify-between gap-gutter-sm">
+                  <div class="min-w-0">
+                    <p class="font-body text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Edificio Laureles</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Obra externa • 2 instaladores</p>
+                  </div>
+                  <span class="px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-md shrink-0" data-design-text-token="label-md">
+                    Exterior
+                  </span>
+                </div>
+
+                <div class="py-2.5 flex items-center justify-between gap-gutter-sm">
+                  <div class="min-w-0">
+                    <p class="font-body text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Clínica El Poblado</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Obra externa • 2 instaladores</p>
+                  </div>
+                  <span class="px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-md shrink-0" data-design-text-token="label-md">
+                    Exterior
+                  </span>
+                </div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- Dynamic Workshop QR Modal -->
+    <div id="modal-qr-admin" class="hidden fixed inset-0 z-30 bg-light-scrim/50 flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="modal-qr-admin-title">
+      <div class="w-full max-w-sm rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md text-center">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="modal-qr-admin-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            QR dinámico del taller
+          </h2>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="closeQrPreview()" aria-label="Cerrar panel" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </header>
+        <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-xl flex flex-col items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-display-lg text-light-primary" aria-hidden="true">qr_code_2</span>
+          <p class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">TOKEN-MC-2026-8941</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Vence en 04:45 • Validación firmada en servidor
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function filterTable(status, btn) {
+      var rows = document.querySelectorAll('#attendance-tbody tr');
+      rows.forEach(function (row) {
+        if (status === 'all' || row.getAttribute('data-status') === status) {
+          row.classList.remove('hidden');
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+      var btns = document.querySelectorAll('.filter-btn');
+      btns.forEach(function (b) {
+        b.classList.remove('bg-light-primary', 'text-light-on-primary');
+        b.classList.add('bg-light-surface-container-low', 'border', 'border-light-outline-variant', 'text-light-on-surface-variant');
+      });
+      btn.classList.add('bg-light-primary', 'text-light-on-primary');
+      btn.classList.remove('bg-light-surface-container-low', 'border', 'border-light-outline-variant', 'text-light-on-surface-variant');
+    }
+    function openQrPreview() {
+      document.getElementById('modal-qr-admin').classList.remove('hidden');
+    }
+    function closeQrPreview() {
+      document.getElementById('modal-qr-admin').classList.add('hidden');
+    }
+  </script>
+
+
+</body></html>

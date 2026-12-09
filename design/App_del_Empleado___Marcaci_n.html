@@ -1,0 +1,549 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App del Empleado — Marcación | Maderacolor&#39;s</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b5d6e6cd2cc1fde5===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1B6E3E',
+        'on-success': '#FFFFFF',
+        'warning': '#9C6F00',
+        'on-warning': '#060606',
+        'light-primary': '#004548',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#075E62',
+        'light-on-primary-container': '#8FD5D9',
+        'light-secondary': '#7D5800',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEBF42',
+        'light-on-secondary-container': '#704E00',
+        'light-tertiary': '#5F310F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#7B4724',
+        'light-on-tertiary-container': '#FFB98F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF9',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF9',
+        'light-surface-dim': '#D8DADA',
+        'light-surface-bright': '#F8FAF9',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F4',
+        'light-surface-container': '#ECEEEE',
+        'light-surface-container-high': '#E6E9E8',
+        'light-surface-container-highest': '#E0E3E3',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DAE4E5',
+        'light-on-surface-variant': '#3F4949',
+        'light-outline': '#6F7979',
+        'light-outline-variant': '#BEC8C9',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EFF1F1',
+        'light-inverse-primary': '#8DD2D6',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#8DD2D6',
+        'dark-on-primary': '#003739',
+        'dark-primary-container': '#075E62',
+        'dark-on-primary-container': '#8FD5D9',
+        'dark-secondary': '#FABC40',
+        'dark-on-secondary': '#422D00',
+        'dark-secondary-container': '#C08900',
+        'dark-on-secondary-container': '#3C2800',
+        'dark-tertiary': '#FEB78B',
+        'dark-on-tertiary': '#502504',
+        'dark-tertiary-container': '#7B4724',
+        'dark-on-tertiary-container': '#FFB98F',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E3',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A3A',
+        'dark-surface-container-lowest': '#0B0F0F',
+        'dark-surface-container-low': '#191C1C',
+        'dark-surface-container': '#1D2020',
+        'dark-surface-container-high': '#272B2B',
+        'dark-surface-container-highest': '#323535',
+        'dark-on-surface': '#E0E3E3',
+        'dark-surface-variant': '#3F4949',
+        'dark-on-surface-variant': '#BEC8C9',
+        'dark-outline': '#899393',
+        'dark-outline-variant': '#3F4949',
+        'dark-inverse-surface': '#E0E3E3',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#1B686C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-md mx-auto bg-light-surface flex flex-col pb-24">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-page-margin py-3 flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD6tsVdsO6gWE68AKo2_4vFpf80UjZpC-kP70uVRocFcbmSBT61bVjlRv8PFZ_s_Y_EAzOvIKLyVh2u-Z1hmxMDL5U_VeE1f3x2IaWFy2iJLdghH9alZtQNb6oQvQ8BCCeKOHOdyIlZDbYUKzsGnfcj5a2sb_Z4eHm96MVT99vu_aYMWpAEgH3WgUPhjytCh7nusNnQ6NHrppKEih3xAXmA0xgN2cL_NDIU47t_u52s87unK83zD1iuamwJ" alt="Logo Maderacolor&#39;s carpintería" class="w-10 h-10 rounded object-cover border border-light-outline-variant shrink-0" data-stitch-original-src="9551aacad32fe7ce===../../uploads/logomc-33335b.jpg">
+        <div class="min-w-0">
+          <p class="font-headline text-title-md text-light-primary leading-tight" data-design-text-token="title-md">
+            Maderacolor&#39;s
+          </p>
+          <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">
+            Carlos Andrés Mejía • Ebanista
+          </p>
+        </div>
+      </div>
+
+      <!-- Sync Status Badge -->
+      <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant shrink-0">
+        <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" class="inline-block w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span class="font-body text-label-md" data-design-text-token="label-md">En línea</span>
+      </span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- Shift Status & Live Server Clock Card -->
+      <section aria-label="Estado de la jornada actual">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                Lun 7 dic 2026 • America/Bogota
+              </p>
+              <p id="live-clock" class="font-mono text-mono-lg text-light-on-surface tabular-nums mt-gutter-xs" data-design-text-token="mono-lg">
+                03:56 p. m.
+              </p>
+            </div>
+            <span id="shift-status-badge" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-success text-on-success shrink-0">
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">check_circle</span>
+              <span id="shift-status-text" class="font-body text-label-md" data-design-text-token="label-md">En turno</span>
+            </span>
+          </header>
+
+          <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+            <div class="rounded bg-light-surface-container-low p-gutter-sm">
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                Tiempo hoy
+              </p>
+              <p class="font-mono text-mono-md text-light-on-surface tabular-nums mt-gutter-xs" data-design-text-token="mono-md">
+                07h 56m
+              </p>
+            </div>
+            <div class="rounded bg-light-surface-container-low p-gutter-sm">
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                Sesión actual
+              </p>
+              <p id="session-info" class="font-mono text-mono-md text-light-primary tabular-nums mt-gutter-xs" data-design-text-token="mono-md">
+                #2 • Taller QR
+              </p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Primary Attendance Actions -->
+      <section aria-label="Marcación de asistencia" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-baseline justify-between">
+          <h1 class="font-headline text-headline-lg-mobile text-light-on-surface" data-design-text-token="headline-lg-mobile">
+            Marcación
+          </h1>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Siguiente evento: Salida
+          </span>
+        </div>
+
+        <!-- Allowed Next Actions (Exit) -->
+        <div class="grid grid-cols-1 gap-gutter-sm">
+          <!-- COMPONENT: button-with-icon (Salida QR) -->
+          <button id="btn-salida-qr" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="openQrModal(&#39;SALIDA&#39;)" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 min-h-[52px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">qr_code_scanner</span>
+            <span data-design-text-token="label-lg">Registrar salida QR</span>
+          </button>
+
+          <!-- COMPONENT: button-tertiary (Salida Exterior PIN) -->
+          <button id="btn-salida-ext" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" onclick="openExternalModal(&#39;SALIDA EXTERIOR&#39;)" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 min-h-[48px] rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">pin</span>
+            <span data-design-text-token="label-lg">Registrar salida exterior (PIN)</span>
+          </button>
+        </div>
+
+        <!-- Disabled Entry Actions (Session already open) -->
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <!-- COMPONENT: button-primary-disabled (Entrada QR) -->
+          <button id="btn-entrada-qr" data-component-id="button-primary-disabled" data-component-type="button" data-component-variant="primary" type="button" disabled class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2.5 min-h-[44px] rounded-md bg-light-surface-container-high border border-light-outline-variant text-light-on-surface-variant font-body text-label-md cursor-not-allowed">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">login</span>
+            <span class="text-label-md" data-design-text-token="label-md">Entrada QR</span>
+          </button>
+
+          <!-- COMPONENT: button-primary-disabled (Entrada Exterior) -->
+          <button id="btn-entrada-ext" data-component-id="button-primary-disabled" data-component-type="button" data-component-variant="primary" type="button" disabled class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2.5 min-h-[44px] rounded-md bg-light-surface-container-high border border-light-outline-variant text-light-on-surface-variant font-body text-label-md cursor-not-allowed">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">location_on</span>
+            <span class="text-label-md" data-design-text-token="label-md">Entrada exterior</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Break & Daily Observation -->
+      <section aria-label="Pausa activa y observación del día" class="grid grid-cols-1 gap-gutter-sm">
+        <!-- Active Break Card -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">
+                Pausa activa
+              </h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                1 de 2 realizadas hoy • No descuenta tiempo
+              </p>
+            </div>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[28px] h-6 px-gutter-sm rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-md tabular-nums shrink-0">
+              <span id="break-count" class="font-mono text-label-md" data-design-text-token="label-md">1/2</span>
+            </span>
+          </header>
+
+          <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+            <span id="break-status-label" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              Tarde: 3:30 p. m.
+            </span>
+            <button id="btn-pausa-activa" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="toggleBreak()" class="shrink-0 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-secondary-container text-light-on-secondary-container font-body text-label-md transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">coffee</span>
+              <span id="btn-pausa-text" class="text-label-md" data-design-text-token="label-md">Iniciar pausa</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Daily Observation Interactive Card -->
+        <div role="button" tabindex="0" onclick="openObservationModal()" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){openObservationModal();}" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+          <div class="min-w-0">
+            <h2 class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">
+              Observación del día
+            </h2>
+            <p id="observation-preview" class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">
+              Registrar actividades, entregas o novedades de la jornada
+            </p>
+          </div>
+          <span class="material-symbols-outlined text-light-primary text-title-lg shrink-0" aria-hidden="true">edit_note</span>
+        </div>
+      </section>
+
+      <!-- Today's Sessions Timeline -->
+      <section aria-label="Registros de hoy" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-baseline justify-between">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            Actividad de hoy
+          </h2>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            2 sesiones
+          </span>
+        </div>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant">
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-light-primary text-title-lg shrink-0" aria-hidden="true">qr_code_2</span>
+              <div class="min-w-0">
+                <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Entrada QR • Sesión 2</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Taller Principal • En curso</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-sm">01:00 p. m.</span>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-light-on-surface-variant text-title-lg shrink-0" aria-hidden="true">logout</span>
+              <div class="min-w-0">
+                <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Salida QR • Sesión 1</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Duración validada: 5h 00m</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-sm">12:00 p. m.</span>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-light-secondary text-title-lg shrink-0" aria-hidden="true">coffee</span>
+              <div class="min-w-0">
+                <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Pausa activa #1</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Mañana • 15 min (no descontable)</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-sm">10:00 a. m.</span>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-light-primary text-title-lg shrink-0" aria-hidden="true">qr_code_2</span>
+              <div class="min-w-0">
+                <p class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Entrada QR • Sesión 1</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Taller Principal • Validada</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-sm">07:00 a. m.</span>
+          </div>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav aria-label="Navegación del empleado" class="fixed bottom-0 left-0 right-0 z-20 max-w-md mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-xs py-2 grid grid-cols-5 gap-gutter-xs">
+      <a href="#marcacion" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-primary">
+        <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">fingerprint</span>
+        <span class="font-body text-label-md" data-design-text-token="label-md">Marcar</span>
+      </a>
+      <a href="#historial" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">history</span>
+        <span class="font-body text-body-sm" data-design-text-token="body-sm">Historial</span>
+      </a>
+      <a href="#horario" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+        <span class="font-body text-body-sm" data-design-text-token="body-sm">Horario</span>
+      </a>
+      <a href="#informes" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+        <span class="font-body text-body-sm" data-design-text-token="body-sm">Informes</span>
+      </a>
+      <a href="#comprobantes" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+        <span class="font-body text-body-sm" data-design-text-token="body-sm">Pagos</span>
+      </a>
+    </nav>
+
+    <!-- External PIN Modal -->
+    <div id="modal-external" class="hidden fixed inset-0 z-30 bg-light-scrim/50 flex items-end justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="modal-external-title">
+      <div class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="modal-external-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            Salida exterior (PIN)
+          </h2>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="closeModals()" aria-label="Cerrar panel" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </header>
+
+        <form onsubmit="submitExternal(event)" class="flex flex-col gap-gutter-md">
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-light-on-surface" data-design-text-token="label-md">Proyecto o cliente</span>
+            <input type="text" required placeholder="Ej. Cocina integral — Laureles" class="w-full min-h-[44px] px-gutter-md py-2 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md">
+          </label>
+
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-light-on-surface" data-design-text-token="label-md">Ubicación declarada</span>
+            <input type="text" required placeholder="Ej. Cra 76 #34-18, Medellín" class="w-full min-h-[44px] px-gutter-md py-2 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md">
+          </label>
+
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-light-on-surface" data-design-text-token="label-md">PIN personal</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">pin</span>
+              <input type="password" inputmode="numeric" required maxlength="6" placeholder="••••" class="w-full min-h-[44px] pl-10 pr-gutter-md py-2 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-md">
+            </div>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-light-on-surface" data-design-text-token="label-md">Observación de marcación</span>
+            <textarea rows="2" required placeholder="Ej. Salida a obra para ajuste de puertas" class="w-full px-gutter-md py-2 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md"></textarea>
+          </label>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 min-h-[48px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg">
+            <span data-design-text-token="label-lg">Confirmar marcación exterior</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Daily Observation Modal -->
+    <div id="modal-observation" class="hidden fixed inset-0 z-30 bg-light-scrim/50 flex items-end justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="modal-obs-title">
+      <div class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="modal-obs-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            Observación del día
+          </h2>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="closeModals()" aria-label="Cerrar panel" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </header>
+
+        <form onsubmit="submitObservation(event)" class="flex flex-col gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-light-on-surface" data-design-text-token="label-md">Novedades o actividades realizadas</span>
+            <textarea id="obs-input" rows="4" required placeholder="Ej. Se finalizó armado de módulos para proyecto Nogal; pendiente entrega de herrajes." class="w-full px-gutter-md py-2 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md"></textarea>
+          </label>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 min-h-[48px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg">
+            <span data-design-text-token="label-lg">Guardar observación</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- QR Confirmation Modal -->
+    <div id="modal-qr" class="hidden fixed inset-0 z-30 bg-light-scrim/50 flex items-end justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="modal-qr-title">
+      <div class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="modal-qr-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            Validar código QR del taller
+          </h2>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="closeModals()" aria-label="Cerrar panel" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </header>
+        <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col items-center text-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-display-lg-mobile text-light-primary" aria-hidden="true">qr_code_scanner</span>
+          <p class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Apunta al QR dinámico del taller</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            El servidor validará tu sesión y registrará la hora oficial de Colombia.
+          </p>
+        </div>
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="confirmQrAction()" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 min-h-[48px] rounded-md bg-light-primary text-light-on-primary font-body text-label-lg">
+          <span data-design-text-token="label-lg">Confirmar salida QR</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    var inBreak = false;
+    function closeModals() {
+      document.getElementById('modal-external').classList.add('hidden');
+      document.getElementById('modal-observation').classList.add('hidden');
+      document.getElementById('modal-qr').classList.add('hidden');
+    }
+    function openQrModal() {
+      document.getElementById('modal-qr').classList.remove('hidden');
+    }
+    function openExternalModal() {
+      document.getElementById('modal-external').classList.remove('hidden');
+    }
+    function openObservationModal() {
+      document.getElementById('modal-observation').classList.remove('hidden');
+    }
+    function toggleBreak() {
+      inBreak = !inBreak;
+      var btnText = document.getElementById('btn-pausa-text');
+      var statusLabel = document.getElementById('break-status-label');
+      var countEl = document.getElementById('break-count');
+      if (inBreak) {
+        btnText.textContent = 'Finalizar pausa';
+        statusLabel.textContent = 'Pausa #2 en curso • Sesión abierta';
+        countEl.textContent = '2/2';
+      } else {
+        btnText.textContent = 'Iniciar pausa';
+        statusLabel.textContent = '2 pausas completadas hoy';
+      }
+    }
+    function confirmQrAction() {
+      document.getElementById('shift-status-text').textContent = 'Fuera de turno';
+      document.getElementById('session-info').textContent = 'Cerrada • 03:56 p. m.';
+      closeModals();
+    }
+    function submitExternal(e) {
+      e.preventDefault();
+      document.getElementById('shift-status-text').textContent = 'Salida exterior';
+      document.getElementById('session-info').textContent = 'Cerrada • PIN';
+      closeModals();
+    }
+    function submitObservation(e) {
+      e.preventDefault();
+      var val = document.getElementById('obs-input').value.trim();
+      if (val) {
+        document.getElementById('observation-preview').textContent = val;
+      }
+      closeModals();
+    }
+  </script>
+
+
+</body></html>

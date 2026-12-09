@@ -1,0 +1,596 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ====================
+    // Global Helpers
+    // ====================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function userEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && userEmailLower() == 'dionisiomonteroera@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isRegisteredMember() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    // ====================
+    // Validation Blueprints
+    // ====================
+    function isValidAdminRecord(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserAccount(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'employeeId', 'invitationId', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['admin', 'empleado']
+        && (!('employeeId' in data) || (data.employeeId is string && data.employeeId.size() <= 128))
+        && (!('invitationId' in data) || (data.invitationId is string && data.invitationId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvitation(data, invitationId) {
+      return data.keys().hasAll(['id', 'employeeId', 'employeeCode', 'employeeName', 'email', 'invitedByEmail', 'status', 'deliveryMethod', 'sentAtLabel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'employeeId', 'employeeCode', 'employeeName', 'email', 'invitedByEmail', 'status', 'deliveryMethod', 'sentAtLabel', 'acceptedUid', 'acceptedAtLabel', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == invitationId
+        && data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 128
+        && data.employeeCode is string && data.employeeCode.size() >= 1 && data.employeeCode.size() <= 32
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160 && data.email == data.email.lower()
+        && data.invitedByEmail is string && data.invitedByEmail.size() >= 3 && data.invitedByEmail.size() <= 160
+        && data.status in ['Pendiente', 'Enviada', 'Aceptada', 'Revocada']
+        && data.deliveryMethod in ['email_api', 'firebase_link', 'manual_link']
+        && data.sentAtLabel is string && data.sentAtLabel.size() >= 1 && data.sentAtLabel.size() <= 80
+        && (!('acceptedUid' in data) || (data.acceptedUid is string && data.acceptedUid.size() <= 128))
+        && (!('acceptedAtLabel' in data) || (data.acceptedAtLabel is string && data.acceptedAtLabel.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployee(data, employeeId) {
+      return data.keys().hasAll([
+          'id', 'code', 'initials', 'username', 'pin', 'fullName', 'shortName',
+          'documentId', 'birthDate', 'phone', 'email', 'emailLower', 'address',
+          'emergencyContact', 'roleTitle', 'department', 'hireDate', 'remunerationType',
+          'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
+          'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
+          'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'contracts',
+          'salaryHistory', 'documents', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'initials', 'username', 'pin', 'fullName', 'shortName',
+          'documentId', 'birthDate', 'phone', 'email', 'emailLower', 'address',
+          'emergencyContact', 'roleTitle', 'department', 'hireDate', 'remunerationType',
+          'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
+          'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
+          'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'inviteStatus',
+          'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == employeeId
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
+        && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 8
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 80
+        && data.pin is string && data.pin.size() >= 4 && data.pin.size() <= 10
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 140
+        && data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 120
+        && data.documentId is string && data.documentId.size() >= 1 && data.documentId.size() <= 40
+        && data.birthDate is string && data.birthDate.size() <= 80
+        && data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 40
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.emailLower is string && data.emailLower.size() >= 3 && data.emailLower.size() <= 160 && data.emailLower == data.email.lower()
+        && data.address is string && data.address.size() <= 200
+        && data.emergencyContact is string && data.emergencyContact.size() <= 160
+        && data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 80
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.hireDate is string && data.hireDate.size() <= 60
+        && data.remunerationType in ['Mensual', 'Por horas', 'Mixto']
+        && data.contractType is string && data.contractType.size() <= 100
+        && data.salaryCop is number && data.salaryCop >= 0
+        && data.assignedSchedule is string && data.assignedSchedule.size() <= 120
+        && data.status in ['Activo', 'Incapacidad', 'Suspendido']
+        && data.attendanceStatus in ['En turno', 'Exterior', 'Pausa activa', 'Ausente', 'Fuera de turno']
+        && data.sessionLabel is string && data.sessionLabel.size() <= 140
+        && data.methodLabel is string && data.methodLabel.size() <= 140
+        && data.projectLabel is string && data.projectLabel.size() <= 140
+        && data.lastEventTime is string && data.lastEventTime.size() <= 40
+        && data.hoursTodayMinutes is number && data.hoursTodayMinutes >= 0 && data.hoursTodayMinutes <= 1440
+        && data.breaksTakenToday is number && data.breaksTakenToday >= 0 && data.breaksTakenToday <= 10
+        && data.inBreak is bool
+        && (!('inviteStatus' in data) || data.inviteStatus in ['Pendiente', 'Enviada', 'Aceptada', 'Revocada'])
+        && (!('invitedAt' in data) || (data.invitedAt is string && data.invitedAt.size() <= 80))
+        && (!('authUid' in data) || (data.authUid is string && data.authUid.size() <= 128))
+        && data.contracts is list && data.contracts.size() <= 30 && (data.contracts.size() == 0 || data.contracts[0] is map)
+        && data.salaryHistory is list && data.salaryHistory.size() <= 30 && (data.salaryHistory.size() == 0 || data.salaryHistory[0] is map)
+        && data.documents is list && data.documents.size() <= 50 && (data.documents.size() == 0 || data.documents[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceEvent(data, eventId) {
+      return data.keys().hasAll(['id', 'employeeId', 'employeeEmailLower', 'employeeName', 'type', 'title', 'subtitle', 'timeLabel', 'dateLabel', 'validated', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'employeeId', 'employeeEmailLower', 'employeeName', 'type', 'title', 'subtitle', 'timeLabel', 'dateLabel', 'location', 'project', 'observation', 'validated', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == eventId
+        && data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 128
+        && data.employeeEmailLower is string && data.employeeEmailLower.size() >= 3 && data.employeeEmailLower.size() <= 160
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120
+        && data.type in ['ENTRADA_QR', 'SALIDA_QR', 'ENTRADA_EXTERIOR', 'SALIDA_EXTERIOR', 'PAUSA_INICIO', 'PAUSA_FIN']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.subtitle is string && data.subtitle.size() <= 200
+        && data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 40
+        && data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 60
+        && (!('location' in data) || (data.location is string && data.location.size() <= 160))
+        && (!('project' in data) || (data.project is string && data.project.size() <= 140))
+        && (!('observation' in data) || (data.observation is string && data.observation.size() <= 400))
+        && data.validated is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidObservation(data, obsId) {
+      return data.keys().hasAll(['id', 'employeeId', 'employeeEmailLower', 'employeeName', 'timeLabel', 'dateLabel', 'text', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'employeeId', 'employeeEmailLower', 'employeeName', 'timeLabel', 'dateLabel', 'text', 'project', 'isIssue', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == obsId
+        && data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 128
+        && data.employeeEmailLower is string && data.employeeEmailLower.size() >= 3 && data.employeeEmailLower.size() <= 160
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120
+        && data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 40
+        && data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 60
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && (!('project' in data) || (data.project is string && data.project.size() <= 140))
+        && (!('isIssue' in data) || data.isIssue is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, projectId) {
+      return data.keys().hasAll(['id', 'name', 'type', 'location', 'assignedCount', 'status', 'supervisor', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'type', 'location', 'assignedCount', 'status', 'supervisor', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == projectId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.type in ['Taller', 'Exterior']
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 180
+        && data.assignedCount is number && data.assignedCount >= 0 && data.assignedCount <= 200
+        && data.status in ['En progreso', 'Finalizado', 'Planeado']
+        && data.supervisor is string && data.supervisor.size() >= 1 && data.supervisor.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOvertimeRequest(data, requestId) {
+      return data.keys().hasAll(['id', 'employeeId', 'employeeEmailLower', 'employeeName', 'dateLabel', 'category', 'hours', 'project', 'reason', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'employeeId', 'employeeEmailLower', 'employeeName', 'dateLabel', 'category', 'hours', 'project', 'reason', 'status', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == requestId
+        && data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 128
+        && data.employeeEmailLower is string && data.employeeEmailLower.size() >= 3 && data.employeeEmailLower.size() <= 160
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120
+        && data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 60
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.hours is number && data.hours > 0 && data.hours <= 24
+        && data.project is string && data.project.size() >= 1 && data.project.size() <= 140
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 400
+        && data.status in ['Pendiente', 'Aprobada', 'Rechazada']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayrollRow(data, employeeId) {
+      return data.keys().hasAll(['employeeId', 'employeeEmailLower', 'employeeName', 'code', 'remuneration', 'ordinaryCop', 'overtimeCop', 'weekendCop', 'deductionsCop', 'netCop', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['employeeId', 'employeeEmailLower', 'employeeName', 'code', 'remuneration', 'ordinaryCop', 'overtimeCop', 'weekendCop', 'deductionsCop', 'netCop', 'createdAt', 'updatedAt'])
+        && data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 128 && data.employeeId == employeeId
+        && data.employeeEmailLower is string && data.employeeEmailLower.size() >= 3 && data.employeeEmailLower.size() <= 160
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
+        && data.remuneration in ['Mensual', 'Por horas', 'Mixto']
+        && data.ordinaryCop is number && data.ordinaryCop >= 0
+        && data.overtimeCop is number && data.overtimeCop >= 0
+        && data.weekendCop is number && data.weekendCop >= 0
+        && data.deductionsCop is number && data.deductionsCop >= 0
+        && data.netCop is number && data.netCop >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompanyConfig(data) {
+      return data.keys().hasAll(['schedule', 'periodStatus', 'workshopQrToken', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['schedule', 'periodStatus', 'workshopQrToken', 'createdAt', 'updatedAt'])
+        && data.schedule is map
+        && data.periodStatus in ['En revisión', 'Aprobado', 'Cerrado']
+        && data.workshopQrToken is string && data.workshopQrToken.size() >= 6 && data.workshopQrToken.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditEntry(data, auditId) {
+      return data.keys().hasAll(['id', 'timestamp', 'actor', 'action', 'module', 'detail', 'createdAt'])
+        && data.keys().hasOnly(['id', 'timestamp', 'actor', 'action', 'module', 'detail', 'createdAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == auditId
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 80
+        && data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 140
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 160
+        && data.module is string && data.module.size() >= 1 && data.module.size() <= 80
+        && data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    // ====================
+    // Collection Rules
+    // ====================
+
+    // 1. Admins
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidAdminRecord(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidAdminRecord(incoming(), uid)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    // 2. Users (PII Isolated, zero self-escalation)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidUserAccount(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(uid)
+            && incoming().role == 'empleado'
+            && 'invitationId' in incoming()
+            && 'employeeId' in incoming()
+            && exists(/databases/$(database)/documents/invitations/$(incoming().invitationId))
+            && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.email == userEmailLower()
+            && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.employeeId == incoming().employeeId
+            && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.status != 'Revocada'
+          )
+        );
+      allow update: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidUserAccount(incoming(), uid)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role', 'employeeId', 'invitationId', 'updatedAt']))
+          || (
+            isOwner(uid)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // 3. Employee Invitations
+    match /invitations/{invitationId} {
+      allow get: if isValidId(invitationId)
+        && isVerifiedUser()
+        && (isAdmin() || existing().email == userEmailLower());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().email == userEmailLower());
+      allow create: if isValidId(invitationId)
+        && isVerifiedUser()
+        && isValidInvitation(incoming(), invitationId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/employees/$(incoming().employeeId));
+      allow update: if isValidId(invitationId)
+        && isVerifiedUser()
+        && isValidInvitation(incoming(), invitationId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deliveryMethod', 'sentAtLabel', 'email', 'employeeName', 'employeeCode', 'acceptedUid', 'acceptedAtLabel', 'updatedAt']))
+          || (
+            existing().email == userEmailLower()
+            && existing().status != 'Revocada'
+            && incoming().status == 'Aceptada'
+            && incoming().email == existing().email
+            && incoming().employeeId == existing().employeeId
+            && incoming().acceptedUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedUid', 'acceptedAtLabel', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(invitationId) && isAdmin();
+    }
+
+    // 4. Employees (PII Isolated, Tiered Updates)
+    match /employees/{employeeId} {
+      allow get: if isValidId(employeeId)
+        && isVerifiedUser()
+        && (isAdmin() || existing().emailLower == userEmailLower());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().emailLower == userEmailLower());
+      allow create: if isValidId(employeeId)
+        && isVerifiedUser()
+        && isValidEmployee(incoming(), employeeId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(employeeId)
+        && isVerifiedUser()
+        && isValidEmployee(incoming(), employeeId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'initials', 'username', 'pin', 'fullName', 'shortName',
+            'documentId', 'birthDate', 'phone', 'email', 'emailLower', 'address',
+            'emergencyContact', 'roleTitle', 'department', 'hireDate', 'remunerationType',
+            'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
+            'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
+            'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'inviteStatus',
+            'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents', 'updatedAt'
+          ]))
+          || (
+            existing().emailLower == userEmailLower()
+            && existing().status != 'Suspendido'
+            && isRegisteredMember()
+            && incoming().emailLower == existing().emailLower
+            && incoming().salaryCop == existing().salaryCop
+            && incoming().status == existing().status
+            && (!('authUid' in incoming()) || incoming().authUid == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'attendanceStatus', 'methodLabel', 'projectLabel', 'lastEventTime',
+              'inBreak', 'breaksTakenToday', 'sessionLabel', 'authUid', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(employeeId) && isAdmin();
+    }
+
+    // 5. Attendance Events
+    match /events/{eventId} {
+      allow get: if isValidId(eventId)
+        && isVerifiedUser()
+        && (isAdmin() || existing().employeeEmailLower == userEmailLower());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().employeeEmailLower == userEmailLower());
+      allow create: if isValidId(eventId)
+        && isVerifiedUser()
+        && isValidAttendanceEvent(incoming(), eventId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && exists(/databases/$(database)/documents/employees/$(incoming().employeeId)))
+          || (
+            incoming().employeeEmailLower == userEmailLower()
+            && isRegisteredMember()
+            && exists(/databases/$(database)/documents/employees/$(incoming().employeeId))
+            && get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.emailLower == userEmailLower()
+          )
+        );
+      allow update: if isValidId(eventId)
+        && isVerifiedUser()
+        && isValidAttendanceEvent(incoming(), eventId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['validated', 'title', 'subtitle', 'updatedAt']);
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // 6. Daily Observations
+    match /observations/{obsId} {
+      allow get: if isValidId(obsId)
+        && isVerifiedUser()
+        && (isAdmin() || existing().employeeEmailLower == userEmailLower());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().employeeEmailLower == userEmailLower());
+      allow create: if isValidId(obsId)
+        && isVerifiedUser()
+        && isValidObservation(incoming(), obsId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && exists(/databases/$(database)/documents/employees/$(incoming().employeeId)))
+          || (
+            incoming().employeeEmailLower == userEmailLower()
+            && isRegisteredMember()
+            && exists(/databases/$(database)/documents/employees/$(incoming().employeeId))
+            && get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.emailLower == userEmailLower()
+          )
+        );
+      allow update: if isValidId(obsId)
+        && isVerifiedUser()
+        && isValidObservation(incoming(), obsId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'project', 'isIssue', 'updatedAt']);
+      allow delete: if isValidId(obsId) && isAdmin();
+    }
+
+    // 7. Carpentry Projects (shared operational catalog for verified registered members & admins)
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId)
+        && isVerifiedUser()
+        && (isAdmin() || isRegisteredMember());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || isRegisteredMember());
+      allow create: if isValidId(projectId)
+        && isVerifiedUser()
+        && isValidProject(incoming(), projectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(projectId)
+        && isVerifiedUser()
+        && isValidProject(incoming(), projectId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'location', 'assignedCount', 'status', 'supervisor', 'updatedAt']);
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    // 8. Overtime Requests
+    match /overtimeRequests/{requestId} {
+      allow get: if isValidId(requestId)
+        && isVerifiedUser()
+        && (isAdmin() || existing().employeeEmailLower == userEmailLower());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().employeeEmailLower == userEmailLower());
+      allow create: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidOvertimeRequest(incoming(), requestId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && exists(/databases/$(database)/documents/employees/$(incoming().employeeId)))
+          || (
+            incoming().employeeEmailLower == userEmailLower()
+            && incoming().status == 'Pendiente'
+            && isRegisteredMember()
+            && exists(/databases/$(database)/documents/employees/$(incoming().employeeId))
+            && get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.emailLower == userEmailLower()
+          )
+        );
+      allow update: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidOvertimeRequest(incoming(), requestId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'hours', 'category', 'reason', 'project', 'dateLabel', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // 9. Payroll (Financial PII + Terminal State Guard)
+    match /payroll/{employeeId} {
+      allow get: if isValidId(employeeId)
+        && isVerifiedUser()
+        && (isAdmin() || existing().employeeEmailLower == userEmailLower());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().employeeEmailLower == userEmailLower());
+      allow create: if isValidId(employeeId)
+        && isVerifiedUser()
+        && isValidPayrollRow(incoming(), employeeId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/employees/$(employeeId));
+      allow update: if isValidId(employeeId)
+        && isVerifiedUser()
+        && isValidPayrollRow(incoming(), employeeId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          !exists(/databases/$(database)/documents/company/config)
+          || get(/databases/$(database)/documents/company/config).data.periodStatus != 'Cerrado'
+          || incoming().diff(existing()).affectedKeys().hasOnly(['employeeName', 'code', 'updatedAt'])
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'employeeName', 'code', 'remuneration', 'ordinaryCop', 'overtimeCop',
+          'weekendCop', 'deductionsCop', 'netCop', 'updatedAt'
+        ]);
+      allow delete: if isValidId(employeeId) && isAdmin();
+    }
+
+    // 10. Company Global Config
+    match /company/{docId} {
+      allow get: if isValidId(docId)
+        && isVerifiedUser()
+        && (isAdmin() || isRegisteredMember());
+      allow list: if isAdmin();
+      allow create: if isValidId(docId)
+        && isVerifiedUser()
+        && isValidCompanyConfig(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId)
+        && isVerifiedUser()
+        && isValidCompanyConfig(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          existing().periodStatus != 'Cerrado'
+          || isBootstrappedAdmin()
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly(['schedule', 'periodStatus', 'workshopQrToken', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 11. Immutable Audit Log
+    match /audit/{auditId} {
+      allow get: if isValidId(auditId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(auditId)
+        && isVerifiedUser()
+        && isValidAuditEntry(incoming(), auditId)
+        && incoming().createdAt == request.time
+        && (isAdmin() || isRegisteredMember());
+      allow update, delete: if false;
+    }
+  }
+}

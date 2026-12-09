@@ -1,0 +1,9 @@
+node_modules
+dist
+design
+.aistudio
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
