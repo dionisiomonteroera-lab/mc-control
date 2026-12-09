@@ -129,7 +129,7 @@ service cloud.firestore {
         && data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 120
         && data.documentId is string && data.documentId.size() >= 1 && data.documentId.size() <= 40
         && data.birthDate is string && data.birthDate.size() <= 80
-        && data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 40
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && data.emailLower is string && data.emailLower.size() >= 3 && data.emailLower.size() <= 160 && data.emailLower == data.email.lower()
         && data.address is string && data.address.size() <= 200
@@ -402,7 +402,6 @@ service cloud.firestore {
           || (
             existing().emailLower == userEmailLower()
             && existing().status != 'Suspendido'
-            && isRegisteredMember()
             && incoming().emailLower == existing().emailLower
             && incoming().salaryCop == existing().salaryCop
             && incoming().status == existing().status
@@ -433,9 +432,9 @@ service cloud.firestore {
           (isAdmin() && exists(/databases/$(database)/documents/employees/$(incoming().employeeId)))
           || (
             incoming().employeeEmailLower == userEmailLower()
-            && isRegisteredMember()
             && exists(/databases/$(database)/documents/employees/$(incoming().employeeId))
             && get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.emailLower == userEmailLower()
+            && get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.status != 'Suspendido'
           )
         );
       allow update: if isValidId(eventId)
@@ -464,9 +463,9 @@ service cloud.firestore {
           (isAdmin() && exists(/databases/$(database)/documents/employees/$(incoming().employeeId)))
           || (
             incoming().employeeEmailLower == userEmailLower()
-            && isRegisteredMember()
             && exists(/databases/$(database)/documents/employees/$(incoming().employeeId))
             && get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.emailLower == userEmailLower()
+            && get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.status != 'Suspendido'
           )
         );
       allow update: if isValidId(obsId)
@@ -519,9 +518,9 @@ service cloud.firestore {
           || (
             incoming().employeeEmailLower == userEmailLower()
             && incoming().status == 'Pendiente'
-            && isRegisteredMember()
             && exists(/databases/$(database)/documents/employees/$(incoming().employeeId))
             && get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.emailLower == userEmailLower()
+            && get(/databases/$(database)/documents/employees/$(incoming().employeeId)).data.status != 'Suspendido'
           )
         );
       allow update: if isValidId(requestId)

@@ -2096,6 +2096,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ) => {
     const emp = state.employees.find((e) => e.id === employeeId);
     if (!emp) return { ok: false, error: 'Empleado no encontrado.' };
+    if (emp.status === 'Suspendido') {
+      return { ok: false, error: 'Tu usuario está suspendido y no puede registrar asistencia.' };
+    }
 
     if (
       typeof scannedToken === 'string' &&
@@ -2116,13 +2119,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       id: eventId,
       employeeId,
       employeeEmailLower: emailLower,
-      employeeName: emp.shortName.slice(0, 120),
+      employeeName: (emp.shortName || emp.fullName || 'Empleado').slice(0, 120),
       type: isEntry ? 'ENTRADA_QR' : 'SALIDA_QR',
       title: isEntry ? 'Entrada QR • Sesión abierta' : 'Salida QR • Sesión cerrada',
       subtitle: isEntry ? 'Taller Principal • Validada por QR' : `Cerrada • ${timeLabel}`,
       timeLabel,
       dateLabel: 'Hoy',
-      project: emp.projectLabel || 'Taller Principal',
+      project: (emp.projectLabel || 'Taller Principal').slice(0, 140),
       validated: true,
     };
 
@@ -2135,6 +2138,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           updatedAt: serverTimestamp(),
         })
       );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, `events/${eventId}`);
+      return { ok: false, error: 'No se pudo registrar el evento QR en el servidor.' };
+    }
+
+    try {
       await updateDoc(doc(db, 'employees', employeeId), {
         attendanceStatus: isEntry ? 'En turno' : 'Fuera de turno',
         methodLabel: 'QR Taller Principal',
@@ -2150,8 +2159,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `employees/${employeeId}`);
-      return { ok: false, error: 'No se pudo guardar la marcación QR en el servidor.' };
+      handleFirestoreError(error, OperationType.UPDATE, `employees/${employeeId}`);
+      return { ok: false, error: 'No se pudo actualizar el estado del empleado.' };
     }
 
     await writeAudit(
