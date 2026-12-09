@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -136,13 +137,218 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function parseTime24ToMinutes(hhmm: string | undefined, fallbackMin: number): number {
+  if (!hhmm || !hhmm.includes(':')) return fallbackMin;
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return fallbackMin;
+  return Math.max(0, Math.min(23 * 60 + 59, h * 60 + m));
+}
+
+export function format24hTo12h(hhmm: string): string {
+  const totalMin = parseTime24ToMinutes(hhmm, 10 * 60);
+  const h = Math.floor(totalMin / 60) % 24;
+  const m = totalMin % 60;
+  const suffix = h >= 12 ? 'p. m.' : 'a. m.';
+  const h12 = (h % 12 || 12).toString().padStart(2, '0');
+  return `${h12}:${m.toString().padStart(2, '0')} ${suffix}`;
+}
+
+export function addMinutesTo24hAs12h(hhmm: string, addMinutes: number): string {
+  const totalMin = (parseTime24ToMinutes(hhmm, 10 * 60) + Math.max(1, addMinutes)) % (24 * 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  const suffix = h >= 12 ? 'p. m.' : 'a. m.';
+  const h12 = (h % 12 || 12).toString().padStart(2, '0');
+  return `${h12}:${m.toString().padStart(2, '0')} ${suffix}`;
+}
+
+export function formatCountdownSeconds(totalSec: number): string {
+  const clamped = Math.max(0, Math.floor(totalSec));
+  const mins = Math.floor(clamped / 60)
+    .toString()
+    .padStart(2, '0');
+  const secs = (clamped % 60).toString().padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+export function getBogotaClockParts(now: Date = new Date()): {
+  hour: number;
+  minute: number;
+  second: number;
+  secondsIntoDay: number;
+} {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Bogota',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).formatToParts(now);
+    const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? now.getHours()) % 24;
+    const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? now.getMinutes());
+    const second = Number(parts.find((p) => p.type === 'second')?.value ?? now.getSeconds());
+    return {
+      hour,
+      minute,
+      second,
+      secondsIntoDay: hour * 3600 + minute * 60 + second,
+    };
+  } catch {
+    const hour = now.getHours();
+    const minute = now.getMinutes();
+    const second = now.getSeconds();
+    return {
+      hour,
+      minute,
+      second,
+      secondsIntoDay: hour * 3600 + minute * 60 + second,
+    };
+  }
+}
+
+export interface BreakWindowState {
+  isWindowOpen: boolean;
+  activeSlot: 'morning' | 'afternoon' | null;
+  windowEndsInSec: number;
+  windowMin: number;
+  durationMin: number;
+  morningStart24: string;
+  afternoonStart24: string;
+  morningRangeLabel: string;
+  afternoonRangeLabel: string;
+  activeWindowRangeLabel: string;
+  nextWindowLabel: string;
+  canStartBreak: boolean;
+  blockedReason: string | null;
+  breakRemainingSec: number;
+}
+
+export function getBreakWindowState(
+  now: Date,
+  schedule: ScheduleConfig,
+  employee: Employee
+): BreakWindowState {
+  const windowMin = Math.max(1, Number(schedule.breakWindowMin) || 10);
+  const durationMin = Math.max(1, Number(schedule.breakDurationMin) || 10);
+  const morningStart24 = schedule.breakMorningStart || '10:00';
+  const afternoonStart24 = schedule.breakAfternoonStart || '15:30';
+
+  const morningStartMin = parseTime24ToMinutes(morningStart24, 10 * 60);
+  const afternoonStartMin = parseTime24ToMinutes(afternoonStart24, 15 * 60 + 30);
+
+  const morningStartSec = morningStartMin * 60;
+  const morningEndSec = morningStartSec + windowMin * 60;
+  const afternoonStartSec = afternoonStartMin * 60;
+  const afternoonEndSec = afternoonStartSec + windowMin * 60;
+
+  const morningRangeLabel = `${format24hTo12h(morningStart24)} – ${addMinutesTo24hAs12h(
+    morningStart24,
+    windowMin
+  )}`;
+  const afternoonRangeLabel = `${format24hTo12h(afternoonStart24)} – ${addMinutesTo24hAs12h(
+    afternoonStart24,
+    windowMin
+  )}`;
+
+  const { secondsIntoDay } = getBogotaClockParts(now);
+
+  let activeSlot: 'morning' | 'afternoon' | null = null;
+  let windowEndsInSec = 0;
+
+  if (secondsIntoDay >= morningStartSec && secondsIntoDay < morningEndSec) {
+    activeSlot = 'morning';
+    windowEndsInSec = morningEndSec - secondsIntoDay;
+  } else if (secondsIntoDay >= afternoonStartSec && secondsIntoDay < afternoonEndSec) {
+    activeSlot = 'afternoon';
+    windowEndsInSec = afternoonEndSec - secondsIntoDay;
+  }
+
+  const isWindowOpen = activeSlot !== null;
+  const activeWindowRangeLabel =
+    activeSlot === 'morning'
+      ? morningRangeLabel
+      : activeSlot === 'afternoon'
+      ? afternoonRangeLabel
+      : '';
+
+  let nextWindowLabel = `Mañana ${morningRangeLabel}`;
+  if (secondsIntoDay < morningStartSec) {
+    nextWindowLabel = `Hoy ${morningRangeLabel}`;
+  } else if (secondsIntoDay < afternoonStartSec) {
+    nextWindowLabel = `Hoy ${afternoonRangeLabel}`;
+  }
+
+  const isShiftOpen =
+    employee.attendanceStatus === 'En turno' ||
+    employee.attendanceStatus === 'Exterior' ||
+    employee.attendanceStatus === 'Pausa activa';
+
+  const breakRemainingSec =
+    employee.inBreak && typeof employee.breakEndsAtMs === 'number'
+      ? Math.max(0, Math.ceil((employee.breakEndsAtMs - now.getTime()) / 1000))
+      : 0;
+
+  let blockedReason: string | null = null;
+  if (!isShiftOpen) {
+    blockedReason = 'Debes iniciar tu jornada antes de tomar una pausa activa.';
+  } else if (employee.inBreak) {
+    blockedReason = null;
+  } else if (employee.breaksTakenToday >= 2) {
+    blockedReason = 'Ya completaste las 2 pausas activas permitidas hoy.';
+  } else if (!isWindowOpen) {
+    blockedReason = `Disponible solo dentro de las ventanas de ${windowMin} min (${morningRangeLabel} y ${afternoonRangeLabel}). Próxima: ${nextWindowLabel}.`;
+  }
+
+  const canStartBreak = isShiftOpen && !employee.inBreak && isWindowOpen && employee.breaksTakenToday < 2;
+
+  return {
+    isWindowOpen,
+    activeSlot,
+    windowEndsInSec,
+    windowMin,
+    durationMin,
+    morningStart24,
+    afternoonStart24,
+    morningRangeLabel,
+    afternoonRangeLabel,
+    activeWindowRangeLabel,
+    nextWindowLabel,
+    canStartBreak,
+    blockedReason,
+    breakRemainingSec,
+  };
+}
+
 function mergeScheduleWithDefaults(raw?: Partial<ScheduleConfig>): ScheduleConfig {
   const base = INITIAL_SCHEDULE;
   const r = raw || {};
   const rawRates = (r.overtimeRates || {}) as Partial<OvertimeRatesConfig>;
+  const breakMorningStart = r.breakMorningStart || base.breakMorningStart || '10:00';
+  const breakAfternoonStart = r.breakAfternoonStart || base.breakAfternoonStart || '15:30';
+  const hasExplicitWindow = typeof r.breakWindowMin === 'number' && r.breakWindowMin > 0;
+  const breakWindowMin = hasExplicitWindow ? r.breakWindowMin! : base.breakWindowMin || 10;
+  // Normalize legacy initial 15-min default when breakWindowMin was not yet stored
+  const breakDurationMin =
+    !hasExplicitWindow && r.breakDurationMin === 15
+      ? 10
+      : typeof r.breakDurationMin === 'number' && r.breakDurationMin > 0
+      ? r.breakDurationMin
+      : base.breakDurationMin;
+
   return {
     ...base,
     ...r,
+    breakMorningStart,
+    breakAfternoonStart,
+    breakMorningTime: r.breakMorningStart ? format24hTo12h(r.breakMorningStart) : r.breakMorningTime || base.breakMorningTime,
+    breakAfternoonTime: r.breakAfternoonStart
+      ? format24hTo12h(r.breakAfternoonStart)
+      : r.breakAfternoonTime || base.breakAfternoonTime,
+    breakWindowMin,
+    breakDurationMin,
     monthlyHoursDivisor:
       typeof r.monthlyHoursDivisor === 'number' && r.monthlyHoursDivisor > 0
         ? r.monthlyHoursDivisor
@@ -315,7 +521,10 @@ interface AppContextValue extends PersistedState {
     action: 'ENTRADA' | 'SALIDA',
     payload: { project: string; location: string; pin: string; observation: string }
   ) => Promise<{ ok: boolean; error?: string }>;
-  employeeToggleBreak: (employeeId: string) => Promise<void>;
+  employeeToggleBreak: (
+    employeeId: string,
+    options?: { autoExpired?: boolean }
+  ) => Promise<{ ok: boolean; error?: string }>;
   employeeSaveObservation: (employeeId: string, text: string, project?: string) => Promise<void>;
   seedDemoData: () => Promise<void>;
 }
@@ -329,6 +538,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
   const intendedRoleRef = useRef<UserRole | null>(null);
   const listenersRef = useRef<(() => void)[]>([]);
+  const autoClosingBreakKeysRef = useRef<Set<string>>(new Set());
 
   const clearListeners = useCallback(() => {
     listenersRef.current.forEach((unsub) => {
@@ -1460,8 +1670,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateSchedule = async (next: ScheduleConfig) => {
+    const breakMorningStart = next.breakMorningStart || '10:00';
+    const breakAfternoonStart = next.breakAfternoonStart || '15:30';
     const syncedNext: ScheduleConfig = {
       ...next,
+      breakMorningStart,
+      breakAfternoonStart,
+      breakMorningTime: format24hTo12h(breakMorningStart),
+      breakAfternoonTime: format24hTo12h(breakAfternoonStart),
+      breakWindowMin: Math.max(1, Number(next.breakWindowMin) || 10),
+      breakDurationMin: Math.max(1, Number(next.breakDurationMin) || 10),
       overtimeDayPct:
         next.overtimeRates.overtimeDay.mode === 'percentage'
           ? next.overtimeRates.overtimeDay.value
@@ -1771,6 +1989,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         methodLabel: 'QR Taller Principal',
         lastEventTime: timeLabel,
         inBreak: false,
+        breakStartedAtMs: deleteField(),
+        breakEndsAtMs: deleteField(),
+        preBreakStatus: deleteField(),
         sessionLabel: (isEntry
           ? `${emp.roleTitle} • Sesión activa`
           : `${emp.roleTitle} • Jornada cerrada`
@@ -1855,6 +2076,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         projectLabel: payload.location.slice(0, 140),
         lastEventTime: timeLabel,
         inBreak: false,
+        breakStartedAtMs: deleteField(),
+        breakEndsAtMs: deleteField(),
+        preBreakStatus: deleteField(),
         sessionLabel: (isEntry
           ? `${emp.roleTitle} • Exterior`
           : `${emp.roleTitle} • Salida exterior`
@@ -1875,48 +2099,167 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
-  const employeeToggleBreak = async (employeeId: string) => {
-    const emp = state.employees.find((e) => e.id === employeeId);
-    if (!emp) return;
-    const timeLabel = formatColombiaTime(new Date());
-    const starting = !emp.inBreak;
-    const nextCount = starting ? Math.min(2, emp.breaksTakenToday + 1) : emp.breaksTakenToday;
-    const eventId = makeId('ev');
-    const emailLower = (emp.emailLower || emp.email).toLowerCase();
+  const employeeToggleBreak = useCallback(
+    async (
+      employeeId: string,
+      options?: { autoExpired?: boolean }
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const emp = state.employees.find((e) => e.id === employeeId);
+      if (!emp) return { ok: false, error: 'Empleado no encontrado.' };
 
-    const newEvent: AttendanceEvent = {
-      id: eventId,
-      employeeId,
-      employeeEmailLower: emailLower,
-      employeeName: emp.shortName.slice(0, 120),
-      type: starting ? 'PAUSA_INICIO' : 'PAUSA_FIN',
-      title: starting ? `Pausa activa #${nextCount}` : `Fin pausa activa #${nextCount}`,
-      subtitle: starting ? 'En curso • No descuenta tiempo' : 'Completada • 15 min (no descontable)',
-      timeLabel,
-      dateLabel: 'Hoy',
-      validated: true,
+      const now = new Date();
+      const nowMs = now.getTime();
+      const timeLabel = formatColombiaTime(now);
+      const starting = !emp.inBreak;
+      const emailLower = (emp.emailLower || emp.email).toLowerCase();
+      const eventId = makeId('ev');
+
+      if (starting) {
+        const windowInfo = getBreakWindowState(now, state.schedule, emp);
+        if (!windowInfo.canStartBreak) {
+          return {
+            ok: false,
+            error:
+              windowInfo.blockedReason ||
+              `La pausa activa solo puede iniciarse dentro de la ventana de ${windowInfo.windowMin} minutos.`,
+          };
+        }
+
+        const durationMin = windowInfo.durationMin;
+        const breakEndsAtMs = nowMs + durationMin * 60 * 1000;
+        const resumeLabel = formatColombiaTime(new Date(breakEndsAtMs));
+        const nextCount = Math.min(2, emp.breaksTakenToday + 1);
+        const preBreakStatus: 'En turno' | 'Exterior' =
+          emp.attendanceStatus === 'Exterior' ? 'Exterior' : 'En turno';
+
+        const newEvent: AttendanceEvent = {
+          id: eventId,
+          employeeId,
+          employeeEmailLower: emailLower,
+          employeeName: emp.shortName.slice(0, 120),
+          type: 'PAUSA_INICIO',
+          title: `Pausa activa #${nextCount}`,
+          subtitle: `Duración ${durationMin} min • Reanuda jornada a las ${resumeLabel}`,
+          timeLabel,
+          dateLabel: 'Hoy',
+          validated: true,
+        };
+
+        try {
+          await setDoc(
+            doc(db, 'events', eventId),
+            stripUndefined({
+              ...newEvent,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            })
+          );
+          await updateDoc(doc(db, 'employees', employeeId), {
+            inBreak: true,
+            breaksTakenToday: nextCount,
+            breakStartedAtMs: nowMs,
+            breakEndsAtMs,
+            preBreakStatus,
+            attendanceStatus: 'Pausa activa',
+            sessionLabel: `${emp.roleTitle} • Pausa #${nextCount} (${durationMin} min)`.slice(0, 140),
+            lastEventTime: timeLabel,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.WRITE, `employees/${employeeId}`);
+        }
+
+        return { ok: true };
+      }
+
+      // Finishing break (either manually or automatically when 10 min elapsed)
+      const resumedStatus: 'En turno' | 'Exterior' =
+        emp.preBreakStatus === 'Exterior' ? 'Exterior' : 'En turno';
+      const durationMin = Math.max(1, state.schedule.breakDurationMin || 10);
+      const countLabel = emp.breaksTakenToday || 1;
+      const autoExpired = Boolean(options?.autoExpired);
+
+      const newEvent: AttendanceEvent = {
+        id: eventId,
+        employeeId,
+        employeeEmailLower: emailLower,
+        employeeName: emp.shortName.slice(0, 120),
+        type: 'PAUSA_FIN',
+        title: `Fin pausa activa #${countLabel}`,
+        subtitle: autoExpired
+          ? `Completada (${durationMin} min) • Jornada reanudada automáticamente`
+          : 'Finalizada anticipadamente • Jornada reanudada',
+        timeLabel,
+        dateLabel: 'Hoy',
+        validated: true,
+      };
+
+      try {
+        await setDoc(
+          doc(db, 'events', eventId),
+          stripUndefined({
+            ...newEvent,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        );
+        await updateDoc(doc(db, 'employees', employeeId), {
+          inBreak: false,
+          breakStartedAtMs: deleteField(),
+          breakEndsAtMs: deleteField(),
+          preBreakStatus: deleteField(),
+          attendanceStatus: resumedStatus,
+          sessionLabel: `${emp.roleTitle} • ${resumedStatus === 'Exterior' ? 'Exterior' : 'Sesión activa'}`.slice(
+            0,
+            140
+          ),
+          lastEventTime: timeLabel,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `employees/${employeeId}`);
+      }
+
+      return { ok: true };
+    },
+    [state.employees, state.schedule]
+  );
+
+  // Automatic 10-minute break expiration -> resumes shift automatically
+  useEffect(() => {
+    const activeBreakEmployees = state.employees.filter(
+      (e) => e.inBreak && typeof e.breakEndsAtMs === 'number'
+    );
+    if (activeBreakEmployees.length === 0 || !state.session) return;
+
+    const checkExpiredBreaks = () => {
+      const nowMs = Date.now();
+      for (const emp of activeBreakEmployees) {
+        if (!emp.breakEndsAtMs) continue;
+
+        const isOwnEmployeeClient =
+          state.session?.role === 'empleado' &&
+          !state.session.isAdminPreview &&
+          state.session.employeeId === emp.id;
+        const isAdminClient = state.session?.role === 'admin' || Boolean(state.session?.isAdminPreview);
+
+        if (!isOwnEmployeeClient && !isAdminClient) continue;
+
+        // Employee client closes immediately at T_end; Admin client waits 2s grace to avoid duplicate PAUSA_FIN events
+        const thresholdMs = isOwnEmployeeClient ? emp.breakEndsAtMs : emp.breakEndsAtMs + 2000;
+        if (nowMs >= thresholdMs) {
+          const dedupeKey = `${emp.id}:${emp.breakEndsAtMs}`;
+          if (autoClosingBreakKeysRef.current.has(dedupeKey)) continue;
+          autoClosingBreakKeysRef.current.add(dedupeKey);
+          void employeeToggleBreak(emp.id, { autoExpired: true });
+        }
+      }
     };
 
-    try {
-      await setDoc(
-        doc(db, 'events', eventId),
-        stripUndefined({
-          ...newEvent,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        })
-      );
-      await updateDoc(doc(db, 'employees', employeeId), {
-        inBreak: starting,
-        breaksTakenToday: nextCount,
-        attendanceStatus: starting ? 'Pausa activa' : 'En turno',
-        lastEventTime: timeLabel,
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `employees/${employeeId}`);
-    }
-  };
+    checkExpiredBreaks();
+    const id = setInterval(checkExpiredBreaks, 1000);
+    return () => clearInterval(id);
+  }, [state.employees, state.session, employeeToggleBreak]);
 
   const employeeSaveObservation = async (employeeId: string, text: string, project?: string) => {
     const emp = state.employees.find((e) => e.id === employeeId);

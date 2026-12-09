@@ -140,7 +140,9 @@ export function EmployeeApp() {
                   </div>
                 </div>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Pausas activas: {schedule.breakMorningTime} y {schedule.breakAfternoonTime} ({schedule.breakDurationMin} min c/u, no descontables).
+                  Pausas activas: {schedule.breakMorningTime} y {schedule.breakAfternoonTime} (ventana de{' '}
+                  {schedule.breakWindowMin || 10} min para activar • duran {schedule.breakDurationMin || 10} min y
+                  reanudan la jornada automáticamente).
                 </p>
               </article>
 

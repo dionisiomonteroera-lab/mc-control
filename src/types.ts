@@ -86,6 +86,9 @@ export interface Employee {
   hoursTodayMinutes: number;
   breaksTakenToday: number;
   inBreak: boolean;
+  breakStartedAtMs?: number;
+  breakEndsAtMs?: number;
+  preBreakStatus?: 'En turno' | 'Exterior';
   inviteStatus?: InviteStatus;
   invitedAt?: string;
   authUid?: string;
@@ -160,6 +163,9 @@ export interface ScheduleConfig {
   afternoonEnd: string;
   breakMorningTime: string;
   breakAfternoonTime: string;
+  breakMorningStart?: string;
+  breakAfternoonStart?: string;
+  breakWindowMin?: number;
   breakDurationMin: number;
   monthlyHoursDivisor: number;
   overtimeDayPct: number;

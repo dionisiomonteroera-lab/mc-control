@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { formatColombiaTime, formatMinutesAsHours, useAppStore } from '../../store/appStore';
+import {
+  formatColombiaTime,
+  formatCountdownSeconds,
+  formatMinutesAsHours,
+  getBreakWindowState,
+  useAppStore,
+} from '../../store/appStore';
 import { Employee } from '../../types';
 
 interface EmployeePunchViewProps {
@@ -10,6 +16,7 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
   const {
     events,
     observations,
+    schedule,
     workshopQrToken,
     employeePunchQr,
     employeePunchExternal,
@@ -17,7 +24,7 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
     employeeSaveObservation,
   } = useAppStore();
 
-  const [clockLabel, setClockLabel] = useState(() => formatColombiaTime(new Date()));
+  const [now, setNow] = useState(() => new Date());
   const [qrModal, setQrModal] = useState<'ENTRADA' | 'SALIDA' | null>(null);
   const [extModal, setExtModal] = useState<'ENTRADA' | 'SALIDA' | null>(null);
   const [obsModalOpen, setObsModalOpen] = useState(false);
@@ -29,13 +36,18 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
   const [extError, setExtError] = useState('');
 
   const [obsText, setObsText] = useState('');
+  const [breakError, setBreakError] = useState('');
+  const [togglingBreak, setTogglingBreak] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => {
-      setClockLabel(formatColombiaTime(new Date()));
-    }, 10000);
+      setNow(new Date());
+    }, 1000);
     return () => clearInterval(id);
   }, []);
+
+  const clockLabel = formatColombiaTime(now);
+  const breakState = getBreakWindowState(now, schedule, employee);
 
   const isShiftOpen =
     employee.attendanceStatus === 'En turno' ||
@@ -215,7 +227,8 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
             <div>
               <h2 className="font-body text-title-md text-light-on-surface">Pausa activa</h2>
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                {employee.breaksTakenToday} de 2 realizadas hoy • No descuenta tiempo
+                {employee.breaksTakenToday} de 2 hoy • Ventana de {breakState.windowMin} min • Dura{' '}
+                {breakState.durationMin} min
               </p>
             </div>
             <span
@@ -226,24 +239,77 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
             </span>
           </header>
 
+          {employee.inBreak ? (
+            <div className="rounded bg-light-secondary-container/40 border border-light-secondary/40 px-3 py-2 flex items-center justify-between gap-gutter-sm">
+              <div className="min-w-0">
+                <p className="font-body text-label-md text-light-on-surface">
+                  Pausa #{employee.breaksTakenToday || 1} en curso
+                </p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  {employee.breakEndsAtMs
+                    ? `Reanuda jornada automáticamente a las ${formatColombiaTime(
+                        new Date(employee.breakEndsAtMs)
+                      )}`
+                    : 'Jornada se reanudará automáticamente'}
+                </p>
+              </div>
+              <span className="font-mono text-mono-lg text-light-primary tabular-nums shrink-0">
+                {formatCountdownSeconds(breakState.breakRemainingSec)}
+              </span>
+            </div>
+          ) : breakState.isWindowOpen && breakState.canStartBreak ? (
+            <div className="rounded bg-success/10 border border-success/30 px-3 py-2 flex items-center justify-between gap-gutter-sm">
+              <p className="font-body text-body-sm text-light-on-surface">
+                Ventana abierta ({breakState.activeWindowRangeLabel})
+              </p>
+              <span className="font-mono text-mono-sm text-success tabular-nums shrink-0">
+                Cierra en {formatCountdownSeconds(breakState.windowEndsInSec)}
+              </span>
+            </div>
+          ) : (
+            <p className="rounded bg-light-surface-container-low px-3 py-2 font-body text-body-sm text-light-on-surface-variant">
+              {breakState.blockedReason ||
+                `Ventanas: ${breakState.morningRangeLabel} y ${breakState.afternoonRangeLabel}`}
+            </p>
+          )}
+
+          {breakError && (
+            <p className="font-body text-body-sm text-light-error">{breakError}</p>
+          )}
+
           <footer className="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
             <span className="font-body text-body-sm text-light-on-surface-variant">
               {employee.inBreak
-                ? `Pausa #${employee.breaksTakenToday} en curso • Sesión abierta`
-                : employee.breaksTakenToday >= 2
-                ? '2 pausas completadas hoy'
-                : 'Tarde: 3:30 p. m.'}
+                ? 'Al llegar a 00:00 continúa tu turno'
+                : `Horarios: ${schedule.breakMorningTime} y ${schedule.breakAfternoonTime}`}
             </span>
             <button
               type="button"
-              disabled={!isShiftOpen}
-              onClick={() => employeeToggleBreak(employee.id)}
-              className="shrink-0 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-secondary-container text-light-on-secondary-container font-body text-label-md transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
+              disabled={togglingBreak || (!employee.inBreak && !breakState.canStartBreak)}
+              onClick={async () => {
+                setBreakError('');
+                setTogglingBreak(true);
+                try {
+                  const res = await employeeToggleBreak(employee.id);
+                  if (!res.ok && res.error) {
+                    setBreakError(res.error);
+                  }
+                } finally {
+                  setTogglingBreak(false);
+                }
+              }}
+              className="shrink-0 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 min-h-[44px] rounded-md bg-light-secondary-container text-light-on-secondary-container font-body text-label-md transition-opacity duration-150 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                 coffee
               </span>
-              <span>{employee.inBreak ? 'Finalizar pausa' : 'Iniciar pausa'}</span>
+              <span>
+                {togglingBreak
+                  ? 'Procesando...'
+                  : employee.inBreak
+                  ? 'Finalizar pausa'
+                  : `Iniciar pausa (${breakState.durationMin}m)`}
+              </span>
             </button>
           </footer>
         </article>

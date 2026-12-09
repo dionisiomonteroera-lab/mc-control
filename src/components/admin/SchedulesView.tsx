@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
+  addMinutesTo24hAs12h,
   calculateOvertimeHourPriceCop,
+  format24hTo12h,
   formatCop,
   formatOvertimeRuleLabel,
   useAppStore,
@@ -237,19 +239,101 @@ export function SchedulesView() {
               </div>
             </div>
 
-            {/* Active Breaks Schedule */}
-            <div className="rounded bg-light-surface-container-low p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div>
-                <p className="font-body text-label-lg text-light-on-surface">
-                  Pausas activas recomendadas (2 diarias)
-                </p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">
-                  No descontables • Mañana {draft.breakMorningTime} y Tarde {draft.breakAfternoonTime}
-                </p>
+            {/* Active Breaks Schedule & Window Policy */}
+            <div className="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div>
+                  <p className="font-body text-label-lg text-light-on-surface">
+                    Pausas activas (ventana de activación y duración automática)
+                  </p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    Solo activables dentro de su ventana • Al terminar la duración, reanuda la jornada automáticamente
+                  </p>
+                </div>
+                <span className="px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-md shrink-0 tabular-nums">
+                  Ventana {draft.breakWindowMin || 10}m • Pausa {draft.breakDurationMin || 10}m
+                </span>
               </div>
-              <span className="px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-md shrink-0 tabular-nums">
-                {draft.breakDurationMin} min c/u
-              </span>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+                <label className="flex flex-col gap-1">
+                  <span className="font-body text-label-sm text-light-on-surface-variant">
+                    Inicio mañana
+                  </span>
+                  <input
+                    type="time"
+                    value={draft.breakMorningStart || '10:00'}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setDraft({
+                        ...draft,
+                        breakMorningStart: v,
+                        breakMorningTime: format24hTo12h(v),
+                      });
+                    }}
+                    className="w-full min-h-[38px] px-2 py-1 rounded bg-light-surface-container-lowest border border-light-outline font-mono text-mono-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-body text-label-sm text-light-on-surface-variant">
+                    Inicio tarde
+                  </span>
+                  <input
+                    type="time"
+                    value={draft.breakAfternoonStart || '15:30'}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setDraft({
+                        ...draft,
+                        breakAfternoonStart: v,
+                        breakAfternoonTime: format24hTo12h(v),
+                      });
+                    }}
+                    className="w-full min-h-[38px] px-2 py-1 rounded bg-light-surface-container-lowest border border-light-outline font-mono text-mono-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-body text-label-sm text-light-on-surface-variant">
+                    Ventana (min)
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={draft.breakWindowMin || 10}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        breakWindowMin: Math.max(1, Math.min(60, Number(e.target.value) || 10)),
+                      })
+                    }
+                    className="w-full min-h-[38px] px-2.5 py-1 rounded bg-light-surface-container-lowest border border-light-outline font-mono text-mono-sm tabular-nums"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-body text-label-sm text-light-on-surface-variant">
+                    Duración (min)
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={draft.breakDurationMin || 10}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        breakDurationMin: Math.max(1, Math.min(60, Number(e.target.value) || 10)),
+                      })
+                    }
+                    className="w-full min-h-[38px] px-2.5 py-1 rounded bg-light-surface-container-lowest border border-light-outline font-mono text-mono-sm tabular-nums"
+                  />
+                </label>
+              </div>
+
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Ventanas activas: <strong>{format24hTo12h(draft.breakMorningStart || '10:00')} – {addMinutesTo24hAs12h(draft.breakMorningStart || '10:00', draft.breakWindowMin || 10)}</strong> y{' '}
+                <strong>{format24hTo12h(draft.breakAfternoonStart || '15:30')} – {addMinutesTo24hAs12h(draft.breakAfternoonStart || '15:30', draft.breakWindowMin || 10)}</strong>
+              </p>
             </div>
           </section>
 

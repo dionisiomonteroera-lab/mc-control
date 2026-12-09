@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  addMinutesTo24hAs12h,
   calculateOvertimeHourPriceCop,
   calculateOvertimeTotalCop,
+  format24hTo12h,
   formatCop,
+  formatCountdownSeconds,
   formatMinutesAsHours,
   formatOvertimeRuleLabel,
   useAppStore,
@@ -281,20 +284,34 @@ export function ProjectsView() {
 
 export function ActiveBreaksView() {
   const { employees, schedule } = useAppStore();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const hasActive = employees.some((e) => e.inBreak && typeof e.breakEndsAtMs === 'number');
+    if (!hasActive) return;
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [employees]);
+
+  const winMin = schedule.breakWindowMin || 10;
+  const durMin = schedule.breakDurationMin || 10;
+  const morningStart = schedule.breakMorningStart || '10:00';
+  const afternoonStart = schedule.breakAfternoonStart || '15:30';
 
   return (
     <div className="flex flex-col gap-gutter-lg">
       <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
         <div>
           <p className="font-body text-title-md text-light-on-surface">
-            Política de pausas activas ({schedule.breakDurationMin} min c/u)
+            Política de pausas activas (ventana {winMin} min • duración {durMin} min)
           </p>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Mañana {schedule.breakMorningTime} • Tarde {schedule.breakAfternoonTime} • No descontables de la jornada
+            Mañana {format24hTo12h(morningStart)} – {addMinutesTo24hAs12h(morningStart, winMin)} • Tarde{' '}
+            {format24hTo12h(afternoonStart)} – {addMinutesTo24hAs12h(afternoonStart, winMin)} • Reanudación automática al finalizar
           </p>
         </div>
         <span className="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md">
-          2 diarias recomendadas
+          2 diarias permitidas
         </span>
       </div>
 
@@ -318,33 +335,41 @@ export function ActiveBreaksView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant">
-              {employees.map((emp) => (
-                <tr key={emp.id} className="hover:bg-light-surface-container-low">
-                  <td className="px-4 py-3">
-                    <p className="font-body text-label-lg text-light-on-surface">{emp.shortName}</p>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">
-                      {emp.code} • {emp.roleTitle}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`px-gutter-sm py-1 rounded-full font-body text-label-md ${
-                        emp.inBreak
-                          ? 'bg-light-secondary-container text-light-on-secondary-container'
-                          : 'bg-light-surface-variant text-light-on-surface-variant'
-                      }`}
-                    >
-                      {emp.inBreak ? 'En pausa activa' : emp.attendanceStatus}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono text-mono-md text-light-primary tabular-nums">
-                    {emp.breaksTakenToday} / 2
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                    {formatMinutesAsHours(emp.hoursTodayMinutes)}
-                  </td>
-                </tr>
-              ))}
+              {employees.map((emp) => {
+                const remainingSec =
+                  emp.inBreak && typeof emp.breakEndsAtMs === 'number'
+                    ? Math.max(0, Math.ceil((emp.breakEndsAtMs - nowMs) / 1000))
+                    : 0;
+                return (
+                  <tr key={emp.id} className="hover:bg-light-surface-container-low">
+                    <td className="px-4 py-3">
+                      <p className="font-body text-label-lg text-light-on-surface">{emp.shortName}</p>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        {emp.code} • {emp.roleTitle}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`px-gutter-sm py-1 rounded-full font-body text-label-md ${
+                          emp.inBreak
+                            ? 'bg-light-secondary-container text-light-on-secondary-container'
+                            : 'bg-light-surface-variant text-light-on-surface-variant'
+                        }`}
+                      >
+                        {emp.inBreak
+                          ? `En pausa (${formatCountdownSeconds(remainingSec)})`
+                          : emp.attendanceStatus}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-mono-md text-light-primary tabular-nums">
+                      {emp.breaksTakenToday} / 2
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
+                      {formatMinutesAsHours(emp.hoursTodayMinutes)}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

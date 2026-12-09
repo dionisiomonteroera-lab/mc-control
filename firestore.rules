@@ -114,7 +114,8 @@ service cloud.firestore {
           'emergencyContact', 'roleTitle', 'department', 'hireDate', 'remunerationType',
           'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
           'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
-          'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'inviteStatus',
+          'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
+          'breakEndsAtMs', 'preBreakStatus', 'inviteStatus',
           'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents',
           'createdAt', 'updatedAt'
         ])
@@ -148,6 +149,9 @@ service cloud.firestore {
         && data.hoursTodayMinutes is number && data.hoursTodayMinutes >= 0 && data.hoursTodayMinutes <= 1440
         && data.breaksTakenToday is number && data.breaksTakenToday >= 0 && data.breaksTakenToday <= 10
         && data.inBreak is bool
+        && (!('breakStartedAtMs' in data) || (data.breakStartedAtMs is number && data.breakStartedAtMs >= 0))
+        && (!('breakEndsAtMs' in data) || (data.breakEndsAtMs is number && data.breakEndsAtMs >= 0))
+        && (!('preBreakStatus' in data) || data.preBreakStatus in ['En turno', 'Exterior'])
         && (!('inviteStatus' in data) || data.inviteStatus in ['Pendiente', 'Enviada', 'Aceptada', 'Revocada'])
         && (!('invitedAt' in data) || (data.invitedAt is string && data.invitedAt.size() <= 80))
         && (!('authUid' in data) || (data.authUid is string && data.authUid.size() <= 128))
@@ -386,7 +390,8 @@ service cloud.firestore {
             'emergencyContact', 'roleTitle', 'department', 'hireDate', 'remunerationType',
             'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
             'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
-            'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'inviteStatus',
+            'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
+            'breakEndsAtMs', 'preBreakStatus', 'inviteStatus',
             'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents', 'updatedAt'
           ]))
           || (
@@ -399,7 +404,8 @@ service cloud.firestore {
             && (!('authUid' in incoming()) || incoming().authUid == request.auth.uid)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'attendanceStatus', 'methodLabel', 'projectLabel', 'lastEventTime',
-              'inBreak', 'breaksTakenToday', 'sessionLabel', 'authUid', 'updatedAt'
+              'inBreak', 'breaksTakenToday', 'breakStartedAtMs', 'breakEndsAtMs',
+              'preBreakStatus', 'sessionLabel', 'authUid', 'updatedAt'
             ])
           )
         );

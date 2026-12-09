@@ -20,8 +20,8 @@ El proyecto está configurado para desplegarse en Vercel con **Vite + React + Ty
 
 ### 2. Autorizar tu dominio de Vercel en Firebase Authentication
 1. Abre [Firebase Console](https://console.firebase.google.com/project/refined-era-svc14/authentication/settings).
-2. En **Authentication → Settings → Authorized domains**, haz clic en **Add domain** y agrega tu dominio de Vercel (por ejemplo `tu-app.vercel.app`).
-3. *(Opcional)* Si deseas que los empleados y el administrador también puedan entrar con enlace mágico sin cuenta Google, activa **Email/Password → Email link (passwordless sign-in)** en **Sign-in method**.
+2. En **Authentication → Configuración → Dominios autorizados** (*Authorized domains*), haz clic en **Agregar dominio** y agrega `mc-control-zeta.vercel.app`.
+3. *(Opcional)* Si deseas que los empleados y el administrador también puedan entrar con enlace mágico sin cuenta Google, activa **Correo electrónico y contraseña → Vínculo de correo electrónico (acceso sin contraseña)** en **Método de acceso**.
 
 ## Scripts disponibles
 - `npm run dev` — Inicia el servidor local en el puerto `3000`.
