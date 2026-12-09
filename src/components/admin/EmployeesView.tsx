@@ -1,13 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import {
+  calculateBaseHourlyRateCop,
+  calculateDailyFullShiftRateCop,
   calculateOvertimeTotalCop,
   EmployeeUpsertInput,
   formatCop,
   formatMinutesAsHours,
+  getDailyFullShiftHours,
   useAppStore,
 } from '../../store/appStore';
 import { Employee, InvitationDispatchResult } from '../../types';
+import {
+  buildWeeklyPayrollSummary,
+  CURRENT_WEEK_ISO,
+} from '../../utils/weekReports';
 import { EmployeeFormModal } from './EmployeeFormModal';
+
+function addDaysToIsoDate(isoDate: string, deltaDays: number): string {
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  d.setUTCDate(d.getUTCDate() + deltaDays);
+  return d.toISOString().slice(0, 10);
+}
 
 interface EmployeesViewProps {
   selectedEmployeeId: string;
@@ -54,6 +69,7 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
     addEmployee,
     updateEmployee,
     toggleSuspendEmployee,
+    setEmployeeVacation,
     sendEmployeeInvitation,
     revokeEmployeeInvitation,
     seedDemoData,
@@ -66,6 +82,11 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
   const [inviteDialog, setInviteDialog] = useState<InvitationDispatchResult | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [vacationModalOpen, setVacationModalOpen] = useState(false);
+  const [vacDays, setVacDays] = useState<number>(7);
+  const [vacStart, setVacStart] = useState<string>('2026-12-08');
+  const [vacEnd, setVacEnd] = useState<string>('2026-12-14');
+  const [savingVacation, setSavingVacation] = useState(false);
 
   useEffect(() => {
     const handler = () => setModalMode('create');
@@ -175,13 +196,28 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
   const empEvents = events.filter((ev) => ev.employeeId === selected.id);
   const empObs = observations.filter((o) => o.employeeId === selected.id);
   const empOvertime = overtimeRequests.filter((ot) => ot.employeeId === selected.id);
-  const empPayroll = payrollRows.find((p) => p.employeeId === selected.id);
+  const weeklySummary = buildWeeklyPayrollSummary(
+    CURRENT_WEEK_ISO,
+    [selected],
+    overtimeRequests,
+    schedule,
+    payrollRows
+  );
+  const empWeeklyEntry = weeklySummary.entries[0];
+  const empPayroll = empWeeklyEntry?.row;
 
   const renderStatusPill = (status: Employee['status']) => {
     if (status === 'Activo') {
       return (
         <span className="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md shrink-0">
           Activo
+        </span>
+      );
+    }
+    if (status === 'Vacaciones') {
+      return (
+        <span className="px-gutter-sm py-1 rounded-full bg-light-primary-container text-light-on-primary font-body text-label-md shrink-0">
+          Vacaciones
         </span>
       );
     }
@@ -197,6 +233,17 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
         Suspendido
       </span>
     );
+  };
+
+  const openVacationModal = () => {
+    if (!selected) return;
+    const days = selected.vacationDays && selected.vacationDays > 0 ? selected.vacationDays : 7;
+    const start = selected.vacationStartDate || '2026-12-08';
+    const end = selected.vacationEndDate || addDaysToIsoDate(start, Math.max(0, days - 1));
+    setVacDays(days);
+    setVacStart(start);
+    setVacEnd(end);
+    setVacationModalOpen(true);
   };
 
   return (
@@ -353,6 +400,20 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                 </button>
                 <button
                   type="button"
+                  onClick={openVacationModal}
+                  className={`inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 min-h-[40px] rounded-md font-body text-label-md transition-colors ${
+                    selected.status === 'Vacaciones'
+                      ? 'bg-light-primary-container text-light-on-primary'
+                      : 'bg-light-secondary-container text-light-on-secondary-container hover:opacity-90'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    beach_access
+                  </span>
+                  <span>{selected.status === 'Vacaciones' ? 'Vacaciones activas' : 'Vacaciones'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => toggleSuspendEmployee(selected.id)}
                   className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 min-h-[40px] rounded-md bg-light-error-container text-light-on-error-container font-body text-label-md hover:opacity-90"
                 >
@@ -364,6 +425,40 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
               </div>
             </header>
 
+            {selected.status === 'Vacaciones' && (
+              <div className="rounded bg-light-secondary-container/40 border border-light-secondary/40 p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="flex items-start gap-gutter-sm">
+                  <span className="material-symbols-outlined text-light-primary text-title-lg mt-0.5" aria-hidden="true">
+                    beach_access
+                  </span>
+                  <div>
+                    <p className="font-body text-label-lg text-light-on-surface">
+                      En vacaciones • {selected.vacationDays || 7} días ({selected.vacationStartDate || '—'} al {selected.vacationEndDate || '—'})
+                    </p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Recibe su pago semanal completo de <strong>{formatCop(selected.salaryCop)} COP</strong> todos los viernes sin descuento ($0 deducciones).
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-gutter-xs shrink-0">
+                  <button
+                    type="button"
+                    onClick={openVacationModal}
+                    className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-label-sm text-light-on-surface hover:bg-light-surface-container"
+                  >
+                    Editar duración
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void setEmployeeVacation(selected.id, { enabled: false })}
+                    className="px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-body text-label-sm hover:bg-light-primary-container"
+                  >
+                    Finalizar vacaciones
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">
               <div className="rounded bg-light-surface-container-low p-gutter-sm">
                 <p className="font-body text-body-sm text-light-on-surface-variant">Contrato vigente</p>
@@ -373,10 +468,13 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
               </div>
               <div className="rounded bg-light-surface-container-low p-gutter-sm">
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Salario básico vigente
+                  Salario semanal vigente (viernes)
                 </p>
                 <p className="font-mono text-mono-md text-light-on-surface tabular-nums mt-gutter-xs">
-                  {formatCop(selected.salaryCop)} COP
+                  {formatCop(selected.salaryCop)} COP / sem
+                </p>
+                <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5 tabular-nums">
+                  {getDailyFullShiftHours(schedule)}h/día: {formatCop(calculateDailyFullShiftRateCop(selected.salaryCop, schedule))} • {formatCop(calculateBaseHourlyRateCop(selected.salaryCop, schedule))}/h
                 </p>
               </div>
               <div className="rounded bg-light-surface-container-low p-gutter-sm">
@@ -572,9 +670,14 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
 
             {activeTab === 'salarios' && (
               <div className="p-gutter-lg flex flex-col gap-gutter-md">
-                <h3 className="font-headline text-headline-md text-light-on-surface">
-                  Historial salarial con vigencia
-                </h3>
+                <div>
+                  <h3 className="font-headline text-headline-md text-light-on-surface">
+                    Historial salarial semanal con vigencia
+                  </h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                    Pago semanal todos los viernes considerando jornada completa de {getDailyFullShiftHours(schedule)}h (mañana y tarde).
+                  </p>
+                </div>
                 <div className="divide-y divide-light-outline-variant rounded border border-light-outline-variant">
                   {selected.salaryHistory.map((s) => (
                     <div
@@ -583,10 +686,10 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                     >
                       <div>
                         <p className="font-mono text-mono-md text-light-on-surface tabular-nums">
-                          {formatCop(s.amountCop)} COP
+                          {formatCop(s.amountCop)} COP / sem
                         </p>
-                        <p className="font-body text-body-sm text-light-on-surface-variant">
-                          {s.effectiveRange}
+                        <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                          {s.effectiveRange} • Día ({getDailyFullShiftHours(schedule)}h): {formatCop(calculateDailyFullShiftRateCop(s.amountCop, schedule))} • Hora: {formatCop(calculateBaseHourlyRateCop(s.amountCop, schedule))}/h
                         </p>
                       </div>
                       <span
@@ -701,7 +804,7 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                       Pausas registradas hoy
                     </p>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
-                      No descontables del tiempo trabajado • 15 min c/u
+                      No descontables del tiempo trabajado • {schedule.breakDurationMin} min c/u (ventana {schedule.breakWindowMin} min)
                     </p>
                   </div>
                   <span className="font-mono text-mono-lg text-light-primary tabular-nums">
@@ -760,36 +863,56 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
 
             {activeTab === 'nomina' && (
               <div className="p-gutter-lg flex flex-col gap-gutter-md">
-                <h3 className="font-headline text-headline-md text-light-on-surface">
-                  Resumen de nómina (Quincena 1 Dic 2026)
-                </h3>
-                {empPayroll ? (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm">
-                    <div className="rounded bg-light-surface-container-low p-gutter-sm">
-                      <p className="font-body text-body-sm text-light-on-surface-variant">Ordinario</p>
-                      <p className="font-mono text-mono-md text-light-on-surface tabular-nums mt-1">
-                        {formatCop(empPayroll.ordinaryCop)}
-                      </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-headline text-headline-md text-light-on-surface">
+                    Resumen semanal (Pago {weeklySummary.payPeriod.paydayLabel})
+                  </h3>
+                  <span className="font-body text-body-sm text-light-on-surface-variant">
+                    {weeklySummary.payPeriod.cutoffRangeLabel}
+                  </span>
+                </div>
+                {empPayroll && empPayroll.netCop > 0 ? (
+                  <>
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-gutter-sm">
+                      <div className="rounded bg-light-surface-container-low p-gutter-sm">
+                        <p className="font-body text-body-sm text-light-on-surface-variant">Ordinario</p>
+                        <p className="font-mono text-mono-md text-light-on-surface tabular-nums mt-1">
+                          {formatCop(empPayroll.ordinaryCop)}
+                        </p>
+                      </div>
+                      <div className="rounded bg-light-surface-container-low p-gutter-sm">
+                        <p className="font-body text-body-sm text-light-on-surface-variant">Extras Lun–Vie</p>
+                        <p className="font-mono text-mono-md text-light-on-surface tabular-nums mt-1">
+                          {formatCop(empPayroll.overtimeCop)}
+                        </p>
+                      </div>
+                      <div className="rounded bg-light-surface-container-low p-gutter-sm">
+                        <p className="font-body text-body-sm text-light-on-surface-variant">Fin sem. sumado</p>
+                        <p className="font-mono text-mono-md text-light-on-surface tabular-nums mt-1">
+                          {formatCop(empPayroll.weekendCop)}
+                        </p>
+                      </div>
+                      <div className="rounded bg-light-surface-container-low p-gutter-sm">
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          {selected.status === 'Vacaciones' ? 'Deducciones (Vacaciones)' : 'Deducciones'}
+                        </p>
+                        <p className="font-mono text-mono-md text-light-error tabular-nums mt-1">
+                          {empPayroll.deductionsCop > 0 ? `-${formatCop(empPayroll.deductionsCop)}` : '$0 (Sin descuento)'}
+                        </p>
+                      </div>
+                      <div className="rounded bg-light-primary text-light-on-primary p-gutter-sm">
+                        <p className="font-body text-body-sm text-light-on-primary-container">Neto viernes</p>
+                        <p className="font-mono text-mono-md tabular-nums mt-1">
+                          {formatCop(empPayroll.netCop)}
+                        </p>
+                      </div>
                     </div>
-                    <div className="rounded bg-light-surface-container-low p-gutter-sm">
-                      <p className="font-body text-body-sm text-light-on-surface-variant">Extras</p>
-                      <p className="font-mono text-mono-md text-light-on-surface tabular-nums mt-1">
-                        {formatCop(empPayroll.overtimeCop)}
+                    {empWeeklyEntry && empWeeklyEntry.deferredWeekendMinutes > 0 && (
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        +{formatMinutesAsHours(empWeeklyEntry.deferredWeekendMinutes)} de fin de semana ({formatCop(empWeeklyEntry.deferredWeekendCop)}) pasan al pago del {weeklySummary.payPeriod.nextPaydayLabel}.
                       </p>
-                    </div>
-                    <div className="rounded bg-light-surface-container-low p-gutter-sm">
-                      <p className="font-body text-body-sm text-light-on-surface-variant">Deducciones</p>
-                      <p className="font-mono text-mono-md text-light-error tabular-nums mt-1">
-                        -{formatCop(empPayroll.deductionsCop)}
-                      </p>
-                    </div>
-                    <div className="rounded bg-light-primary text-light-on-primary p-gutter-sm">
-                      <p className="font-body text-body-sm text-light-on-primary-container">Neto</p>
-                      <p className="font-mono text-mono-md tabular-nums mt-1">
-                        {formatCop(empPayroll.netCop)}
-                      </p>
-                    </div>
-                  </div>
+                    )}
+                  </>
                 ) : (
                   <p className="font-body text-body-md text-light-on-surface-variant">
                     Sin liquidación activa en este período (estado {selected.status}).
@@ -955,6 +1078,173 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
               </div>
             </div>
           </div>
+        </div>
+      )}
+      {/* Vacation Configuration Modal */}
+      {vacationModalOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-light-scrim/50 flex items-center justify-center p-gutter-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="vacation-modal-title"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!selected || savingVacation) return;
+              setSavingVacation(true);
+              try {
+                await setEmployeeVacation(selected.id, {
+                  enabled: true,
+                  days: Math.max(1, Number(vacDays) || 1),
+                  startDate: vacStart,
+                  endDate: vacEnd,
+                });
+                setVacationModalOpen(false);
+              } finally {
+                setSavingVacation(false);
+              }
+            }}
+            className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <header className="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h2 id="vacation-modal-title" className="font-headline text-headline-md text-light-on-surface">
+                  Vacaciones • {selected.shortName}
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Configura la duración; el trabajador recibe su pago semanal completo sin descuento.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVacationModalOpen(false)}
+                aria-label="Cerrar modal de vacaciones"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low border border-light-outline-variant"
+              >
+                <span className="material-symbols-outlined text-title-md">close</span>
+              </button>
+            </header>
+
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="font-body text-label-md text-light-on-surface">
+                Duración de vacaciones (días) *
+              </span>
+              <div className="flex flex-wrap items-center gap-gutter-xs">
+                {[5, 7, 15, 20].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setVacDays(preset);
+                      setVacEnd(addDaysToIsoDate(vacStart, preset - 1));
+                    }}
+                    className={`px-3 py-1.5 rounded font-body text-label-sm border transition-colors ${
+                      vacDays === preset
+                        ? 'bg-light-primary text-light-on-primary border-light-primary'
+                        : 'bg-light-surface-container-low border-light-outline-variant text-light-on-surface hover:bg-light-surface-container'
+                    }`}
+                  >
+                    {preset} días
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={vacDays}
+                  onChange={(e) => {
+                    const nextDays = Math.max(1, Math.min(365, Number(e.target.value) || 1));
+                    setVacDays(nextDays);
+                    setVacEnd(addDaysToIsoDate(vacStart, nextDays - 1));
+                  }}
+                  aria-label="Cantidad de días de vacaciones"
+                  className="w-24 min-h-[38px] px-2.5 py-1 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-gutter-sm">
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-body text-label-md text-light-on-surface">Fecha de inicio</span>
+                <input
+                  type="date"
+                  value={vacStart}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setVacStart(nextStart);
+                    setVacEnd(addDaysToIsoDate(nextStart, Math.max(0, vacDays - 1)));
+                  }}
+                  className="min-h-[40px] px-2.5 py-1.5 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-body text-label-md text-light-on-surface">Fecha de fin</span>
+                <input
+                  type="date"
+                  value={vacEnd}
+                  onChange={(e) => setVacEnd(e.target.value)}
+                  className="min-h-[40px] px-2.5 py-1.5 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm"
+                />
+              </label>
+            </div>
+
+            <div className="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <div className="flex justify-between font-body text-body-sm">
+                <span className="text-light-on-surface-variant">Salario semanal base</span>
+                <span className="font-mono tabular-nums text-light-on-surface">{formatCop(selected.salaryCop)} COP</span>
+              </div>
+              <div className="flex justify-between font-body text-body-sm">
+                <span className="text-light-on-surface-variant">Descuento aplicado</span>
+                <span className="font-mono tabular-nums text-success">$0 (Sin descuento)</span>
+              </div>
+              <div className="flex justify-between font-body text-label-lg pt-1 mt-1 border-t border-light-outline-variant">
+                <span className="text-light-on-surface">Pago neto cada viernes</span>
+                <span className="font-mono tabular-nums text-light-primary">{formatCop(selected.salaryCop)} COP</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs">
+              {selected.status === 'Vacaciones' && (
+                <button
+                  type="button"
+                  disabled={savingVacation}
+                  onClick={async () => {
+                    setSavingVacation(true);
+                    try {
+                      await setEmployeeVacation(selected.id, { enabled: false });
+                      setVacationModalOpen(false);
+                    } finally {
+                      setSavingVacation(false);
+                    }
+                  }}
+                  className="px-3 py-2 rounded border border-light-outline-variant text-light-error font-body text-label-md hover:bg-light-error-container"
+                >
+                  Finalizar vacaciones
+                </button>
+              )}
+              <div className="flex items-center gap-gutter-sm ml-auto">
+                <button
+                  type="button"
+                  onClick={() => setVacationModalOpen(false)}
+                  className="px-gutter-md py-2.5 rounded-md border border-light-outline-variant font-body text-label-md text-light-on-surface"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingVacation}
+                  className="px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container disabled:opacity-60"
+                >
+                  {savingVacation
+                    ? 'Guardando...'
+                    : selected.status === 'Vacaciones'
+                    ? 'Actualizar vacaciones'
+                    : 'Activar vacaciones'}
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
     </>

@@ -115,7 +115,8 @@ service cloud.firestore {
           'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
           'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
           'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
-          'breakEndsAtMs', 'preBreakStatus', 'inviteStatus',
+          'breakEndsAtMs', 'preBreakStatus', 'vacationDays', 'vacationStartDate',
+          'vacationEndDate', 'inviteStatus',
           'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents',
           'createdAt', 'updatedAt'
         ])
@@ -136,11 +137,11 @@ service cloud.firestore {
         && data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 80
         && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
         && data.hireDate is string && data.hireDate.size() <= 60
-        && data.remunerationType in ['Mensual', 'Por horas', 'Mixto']
+        && data.remunerationType in ['Semanal', 'Mensual', 'Por horas', 'Mixto']
         && data.contractType is string && data.contractType.size() <= 100
         && data.salaryCop is number && data.salaryCop >= 0
         && data.assignedSchedule is string && data.assignedSchedule.size() <= 120
-        && data.status in ['Activo', 'Incapacidad', 'Suspendido']
+        && data.status in ['Activo', 'Vacaciones', 'Incapacidad', 'Suspendido']
         && data.attendanceStatus in ['En turno', 'Exterior', 'Pausa activa', 'Ausente', 'Fuera de turno']
         && data.sessionLabel is string && data.sessionLabel.size() <= 140
         && data.methodLabel is string && data.methodLabel.size() <= 140
@@ -152,6 +153,9 @@ service cloud.firestore {
         && (!('breakStartedAtMs' in data) || (data.breakStartedAtMs is number && data.breakStartedAtMs >= 0))
         && (!('breakEndsAtMs' in data) || (data.breakEndsAtMs is number && data.breakEndsAtMs >= 0))
         && (!('preBreakStatus' in data) || data.preBreakStatus in ['En turno', 'Exterior'])
+        && (!('vacationDays' in data) || (data.vacationDays is number && data.vacationDays >= 0 && data.vacationDays <= 365))
+        && (!('vacationStartDate' in data) || (data.vacationStartDate is string && data.vacationStartDate.size() <= 40))
+        && (!('vacationEndDate' in data) || (data.vacationEndDate is string && data.vacationEndDate.size() <= 40))
         && (!('inviteStatus' in data) || data.inviteStatus in ['Pendiente', 'Enviada', 'Aceptada', 'Revocada'])
         && (!('invitedAt' in data) || (data.invitedAt is string && data.invitedAt.size() <= 80))
         && (!('authUid' in data) || (data.authUid is string && data.authUid.size() <= 128))
@@ -236,7 +240,7 @@ service cloud.firestore {
         && data.employeeEmailLower is string && data.employeeEmailLower.size() >= 3 && data.employeeEmailLower.size() <= 160
         && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120
         && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
-        && data.remuneration in ['Mensual', 'Por horas', 'Mixto']
+        && data.remuneration in ['Semanal', 'Mensual', 'Por horas', 'Mixto']
         && data.ordinaryCop is number && data.ordinaryCop >= 0
         && data.overtimeCop is number && data.overtimeCop >= 0
         && data.weekendCop is number && data.weekendCop >= 0
@@ -391,7 +395,8 @@ service cloud.firestore {
             'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
             'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
             'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
-            'breakEndsAtMs', 'preBreakStatus', 'inviteStatus',
+            'breakEndsAtMs', 'preBreakStatus', 'vacationDays', 'vacationStartDate',
+            'vacationEndDate', 'inviteStatus',
             'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents', 'updatedAt'
           ]))
           || (

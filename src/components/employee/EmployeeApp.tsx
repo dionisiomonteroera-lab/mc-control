@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAppStore } from '../../store/appStore';
+import { format24hTo12h, useAppStore } from '../../store/appStore';
 import { EmployeeBottomTab } from '../../types';
 import { BrandLogo } from '../BrandLogo';
 import { EmployeePunchView } from './EmployeePunchView';
@@ -128,14 +128,18 @@ export function EmployeeApp() {
                 <div className="grid grid-cols-2 gap-gutter-sm pt-1">
                   <div className="rounded bg-light-surface-container-low p-gutter-sm">
                     <p className="font-body text-body-sm text-light-on-surface-variant">Mañana</p>
-                    <p className="font-mono text-mono-md text-light-on-surface tabular-nums mt-1">
-                      {schedule.morningStart} – {schedule.morningEnd}
+                    <p className="font-mono text-mono-sm text-light-on-surface tabular-nums mt-1">
+                      {schedule.morningEnabled === false
+                        ? 'No aplica'
+                        : `${format24hTo12h(schedule.morningStart)} – ${format24hTo12h(schedule.morningEnd)}`}
                     </p>
                   </div>
                   <div className="rounded bg-light-surface-container-low p-gutter-sm">
                     <p className="font-body text-body-sm text-light-on-surface-variant">Tarde</p>
-                    <p className="font-mono text-mono-md text-light-on-surface tabular-nums mt-1">
-                      {schedule.afternoonStart} – {schedule.afternoonEnd}
+                    <p className="font-mono text-mono-sm text-light-on-surface tabular-nums mt-1">
+                      {schedule.afternoonEnabled === false
+                        ? 'No aplica'
+                        : `${format24hTo12h(schedule.afternoonStart)} – ${format24hTo12h(schedule.afternoonEnd)}`}
                     </p>
                   </div>
                 </div>

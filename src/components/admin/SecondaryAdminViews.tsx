@@ -445,7 +445,7 @@ export function OvertimeView() {
         <div className="divide-y divide-light-outline-variant">
           {overtimeRequests.map((ot) => {
             const emp = employees.find((e) => e.id === ot.employeeId);
-            const salary = emp?.salaryCop ?? 2200000;
+            const salary = emp?.salaryCop ?? 500000;
             const hourPrice = calculateOvertimeHourPriceCop(salary, ot.category, schedule);
             const totalCop = calculateOvertimeTotalCop(salary, ot.category, ot.hours, schedule);
             return (
@@ -635,7 +635,7 @@ export function OvertimeView() {
 
 export function ReportsView() {
   const { employees, overtimeRequests, schedule } = useAppStore();
-  const [selectedWeek, setSelectedWeek] = useState<string>('2026-W49');
+  const [selectedWeek, setSelectedWeek] = useState<string>(CURRENT_WEEK_ISO);
 
   const report = buildAdminWeeklyReport(selectedWeek, employees, overtimeRequests, schedule);
   const hasPresetMatch = RECENT_WEEK_PRESETS.some((p) => p.iso === selectedWeek);
@@ -643,23 +643,27 @@ export function ReportsView() {
   const exportWeeklyCsv = () => {
     const header = [
       'Semana',
-      'Rango',
+      'Pago_Viernes',
+      'Corte_Sab_Vie',
       'Codigo',
       'Empleado',
       'Ordinarias',
       'Extras_LV',
-      'Fin_Semana',
-      'Valor_Extras_COP',
+      'Fin_Semana_Anterior_Sumado',
+      'Fin_Semana_Pasa_Prox_Viernes',
+      'Valor_Extras_Y_FinSem_COP',
     ].join(',');
     const lines = report.rows.map((r) =>
       [
         selectedWeek,
+        `"${report.payPeriod.paydayLabel}"`,
         `"${report.rangeLabel}"`,
         r.employee.code,
         `"${r.employee.shortName}"`,
         `"${formatMinutesAsHours(r.ordinaryMinutes)}"`,
         `"${formatMinutesAsHours(r.overtimeMinutes)}"`,
         `"${formatMinutesAsHours(r.weekendMinutes)}"`,
+        `"${formatMinutesAsHours(r.deferredWeekendMinutes)}"`,
         r.overtimeCostCop,
       ].join(',')
     );
@@ -669,7 +673,7 @@ export function ReportsView() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `informe_semanal_${selectedWeek}.csv`;
+    link.download = `informe_viernes_${selectedWeek}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -685,15 +689,10 @@ export function ReportsView() {
       >
         <div className="flex flex-col gap-0.5">
           <p className="font-body text-label-md text-light-on-surface">
-            Semana del informe
+            Corte semanal (Pago {report.payPeriod.paydayLabel})
           </p>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            {report.rangeLabel} •{' '}
-            {selectedWeek === CURRENT_WEEK_ISO
-              ? 'Semana en curso'
-              : report.isFuture
-              ? 'Semana futura sin registros'
-              : 'Semana consultada'}
+            {report.rangeLabel} • Fin de semana sumado: {report.payPeriod.prevWeekendRangeLabel}
           </p>
         </div>
 
@@ -764,19 +763,21 @@ export function ReportsView() {
             {report.isFuture ? '—' : `${report.compliancePct}%`}
           </p>
           <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-            Semana {report.rangeLabel}
+            Corte {report.rangeLabel}
           </p>
         </article>
 
         <article className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md">
           <p className="font-body text-label-md text-light-on-surface-variant">
-            Total horas extras y fin de semana
+            Extras L–V + Fin de sem. sumado
           </p>
           <p className="font-mono text-mono-lg text-light-secondary tabular-nums mt-2">
             {formatMinutesAsHours(report.totalOvertimeMinutes + report.totalWeekendMinutes)}
           </p>
           <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-            {overtimeRequests.filter((o) => o.status === 'Pendiente').length} solicitudes pendientes hoy
+            {report.totalDeferredWeekendMinutes > 0
+              ? `${formatMinutesAsHours(report.totalDeferredWeekendMinutes)} de este fin de sem. pasan al ${report.payPeriod.nextPaydayLabel}`
+              : `${overtimeRequests.filter((o) => o.status === 'Pendiente').length} solicitudes pendientes hoy`}
           </p>
         </article>
 
@@ -797,10 +798,10 @@ export function ReportsView() {
         <header className="p-gutter-md border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
           <div>
             <h2 className="font-headline text-headline-md text-light-on-surface">
-              Consolidado semanal por trabajador
+              Consolidado semanal para pago {report.payPeriod.paydayLabel}
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              {report.rangeLabel} • Valor extras calculado con tarifa global vigente
+              {report.rangeLabel} • Fin de semana sumado al viernes siguiente
             </p>
           </div>
           <span className="font-mono text-mono-sm text-light-primary tabular-nums">
@@ -815,16 +816,19 @@ export function ReportsView() {
                   Empleado
                 </th>
                 <th className="px-4 py-3 font-body text-label-md text-light-on-surface-variant text-right">
-                  Ordinarias sem.
+                  Ordinarias L–V
                 </th>
                 <th className="px-4 py-3 font-body text-label-md text-light-on-surface-variant text-right">
                   Extras L–V
                 </th>
                 <th className="px-4 py-3 font-body text-label-md text-light-on-surface-variant text-right">
-                  Fin semana
+                  Fin sem. sumado
                 </th>
                 <th className="px-4 py-3 font-body text-label-md text-light-on-surface-variant text-right">
-                  Valor extras (COP)
+                  Pasa próx. Vie
+                </th>
+                <th className="px-4 py-3 font-body text-label-md text-light-on-surface-variant text-right">
+                  Valor recargos (COP)
                 </th>
               </tr>
             </thead>
@@ -845,8 +849,13 @@ export function ReportsView() {
                   <td className="px-4 py-3 text-right font-mono text-mono-sm tabular-nums">
                     {formatMinutesAsHours(row.overtimeMinutes)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-mono-sm tabular-nums">
+                  <td className="px-4 py-3 text-right font-mono text-mono-sm tabular-nums text-light-primary">
                     {formatMinutesAsHours(row.weekendMinutes)}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono text-mono-sm tabular-nums text-light-on-surface-variant">
+                    {row.deferredWeekendMinutes > 0
+                      ? formatMinutesAsHours(row.deferredWeekendMinutes)
+                      : '—'}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-mono-sm text-light-primary tabular-nums">
                     {formatCop(row.overtimeCostCop)}

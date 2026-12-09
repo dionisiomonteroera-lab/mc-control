@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
+  calculateBaseHourlyRateCop,
+  calculateDailyFullShiftRateCop,
   calculateOvertimeHourPriceCop,
   EmployeeUpsertInput,
   formatCop,
+  getDailyFullShiftHours,
+  getWeeklyHoursDivisor,
   useAppStore,
 } from '../../store/appStore';
 import {
@@ -55,10 +59,13 @@ interface FormState {
   roleTitle: string;
   department: string;
   hireDate: string;
-  remunerationType: 'Mensual' | 'Por horas' | 'Mixto';
+  remunerationType: 'Semanal' | 'Mensual' | 'Por horas' | 'Mixto';
   contractType: string;
   assignedSchedule: string;
   status: EmployeeStatus;
+  vacationDays: number;
+  vacationStartDate: string;
+  vacationEndDate: string;
   username: string;
   pin: string;
   salaryCop: number;
@@ -100,6 +107,9 @@ export function EmployeeFormModal({
         contractType: employee.contractType,
         assignedSchedule: employee.assignedSchedule,
         status: employee.status,
+        vacationDays: employee.vacationDays || 7,
+        vacationStartDate: employee.vacationStartDate || '2026-12-08',
+        vacationEndDate: employee.vacationEndDate || '2026-12-14',
         username: employee.username,
         pin: employee.pin,
         salaryCop: employee.salaryCop,
@@ -123,13 +133,16 @@ export function EmployeeFormModal({
       roleTitle: 'Ebanista',
       department: 'Producción y Taller',
       hireDate: todayLabel,
-      remunerationType: 'Mensual',
+      remunerationType: 'Semanal',
       contractType: 'Término indefinido',
-      assignedSchedule: 'Lun–Vie • 7 a. m. – 5 p. m.',
+      assignedSchedule: 'Lun–Vie • 10h (Mañana y tarde)',
       status: 'Activo',
+      vacationDays: 7,
+      vacationStartDate: '2026-12-08',
+      vacationEndDate: '2026-12-14',
       username: '',
       pin: '1234',
-      salaryCop: 2200000,
+      salaryCop: 500000,
       contracts: [
         {
           id: `c-${Date.now()}`,
@@ -137,14 +150,14 @@ export function EmployeeFormModal({
           startDate: todayLabel,
           endDate: '',
           status: 'Vigente',
-          notes: 'Vinculación laboral estándar en taller o instalación.',
+          notes: 'Vinculación laboral semanal (pago viernes • jornada completa 10h/día).',
         },
       ],
       salaryHistory: [
         {
           id: `s-${Date.now()}`,
-          amountCop: 2200000,
-          effectiveRange: `Vigente desde ${todayLabel}`,
+          amountCop: 500000,
+          effectiveRange: `Semanal vigente desde ${todayLabel}`,
           status: 'Vigente',
         },
       ],
@@ -243,8 +256,8 @@ export function EmployeeFormModal({
       salaryHistory: [
         {
           id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          amountCop: prev.salaryCop || 2000000,
-          effectiveRange: 'Vigente desde 07 dic 2026',
+          amountCop: prev.salaryCop || 500000,
+          effectiveRange: 'Semanal vigente desde 07 dic 2026',
           status: 'Vigente',
         },
         ...prev.salaryHistory.map((s) => ({ ...s, status: 'Histórico' as const })),
@@ -382,6 +395,9 @@ export function EmployeeFormModal({
             salaryCop: Number(form.salaryCop),
             assignedSchedule: form.assignedSchedule,
             status: form.status,
+            vacationDays: form.status === 'Vacaciones' ? form.vacationDays : undefined,
+            vacationStartDate: form.status === 'Vacaciones' ? form.vacationStartDate : undefined,
+            vacationEndDate: form.status === 'Vacaciones' ? form.vacationEndDate : undefined,
             username: form.username,
             pin: form.pin,
             contracts: cleanContracts,
@@ -408,8 +424,11 @@ export function EmployeeFormModal({
         salaryCop: Number(form.salaryCop),
         assignedSchedule: form.assignedSchedule.trim() || employee.assignedSchedule,
         status: form.status,
+        vacationDays: form.status === 'Vacaciones' ? form.vacationDays : 0,
+        vacationStartDate: form.status === 'Vacaciones' ? form.vacationStartDate : '',
+        vacationEndDate: form.status === 'Vacaciones' ? form.vacationEndDate : '',
         attendanceStatus:
-          form.status === 'Suspendido' || form.status === 'Incapacidad'
+          form.status === 'Suspendido' || form.status === 'Incapacidad' || form.status === 'Vacaciones'
             ? 'Ausente'
             : employee.attendanceStatus === 'Ausente'
             ? 'Fuera de turno'
@@ -428,9 +447,10 @@ export function EmployeeFormModal({
     }
   };
 
-  const baseHourly = Math.round(
-    (form.salaryCop || 0) / (schedule.monthlyHoursDivisor > 0 ? schedule.monthlyHoursDivisor : 235)
-  );
+  const fullDayHours = getDailyFullShiftHours(schedule);
+  const weeklyDivisor = getWeeklyHoursDivisor(schedule);
+  const baseHourly = Math.round(calculateBaseHourlyRateCop(form.salaryCop || 0, schedule));
+  const fullDayRate = calculateDailyFullShiftRateCop(form.salaryCop || 0, schedule);
   const dayExtraRate = calculateOvertimeHourPriceCop(form.salaryCop || 0, 'Extra diurna', schedule);
   const nightExtraRate = calculateOvertimeHourPriceCop(form.salaryCop || 0, 'Extra nocturna', schedule);
 
@@ -623,10 +643,59 @@ export function EmployeeFormModal({
                     className="min-h-[42px] px-3 py-2 rounded border border-light-outline bg-light-surface-container-lowest text-body-md"
                   >
                     <option value="Activo">Activo</option>
+                    <option value="Vacaciones">Vacaciones (pago sin descuento)</option>
                     <option value="Incapacidad">Incapacidad</option>
                     <option value="Suspendido">Suspendido</option>
                   </select>
                 </label>
+
+                {form.status === 'Vacaciones' && (
+                  <div className="md:col-span-2 rounded border border-light-secondary/40 bg-light-secondary-container/30 p-gutter-md grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+                    <label className="flex flex-col gap-1">
+                      <span className="font-body text-label-sm text-light-on-surface">
+                        Duración (días)
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={365}
+                        value={form.vacationDays}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            vacationDays: Math.max(1, Number(e.target.value) || 1),
+                          })
+                        }
+                        className="min-h-[38px] px-2.5 py-1.5 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="font-body text-label-sm text-light-on-surface">
+                        Inicio vacaciones
+                      </span>
+                      <input
+                        type="date"
+                        value={form.vacationStartDate}
+                        onChange={(e) => setForm({ ...form, vacationStartDate: e.target.value })}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="font-body text-label-sm text-light-on-surface">
+                        Fin vacaciones
+                      </span>
+                      <input
+                        type="date"
+                        value={form.vacationEndDate}
+                        onChange={(e) => setForm({ ...form, vacationEndDate: e.target.value })}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm"
+                      />
+                    </label>
+                    <p className="sm:col-span-3 font-body text-body-sm text-light-on-surface-variant">
+                      Durante las vacaciones recibe su pago semanal completo de {formatCop(form.salaryCop)} COP sin descuento.
+                    </p>
+                  </div>
+                )}
 
                 <label className="flex flex-col gap-gutter-xs">
                   <span className="font-body text-label-md text-light-on-surface">Cargo *</span>
@@ -674,14 +743,15 @@ export function EmployeeFormModal({
                     onChange={(e) =>
                       setForm({
                         ...form,
-                        remunerationType: e.target.value as 'Mensual' | 'Por horas' | 'Mixto',
+                        remunerationType: e.target.value as 'Semanal' | 'Mensual' | 'Por horas' | 'Mixto',
                       })
                     }
                     className="min-h-[42px] px-3 py-2 rounded border border-light-outline bg-light-surface-container-lowest text-body-md"
                   >
-                    <option value="Mensual">Mensual</option>
+                    <option value="Semanal">Semanal (viernes)</option>
                     <option value="Por horas">Por horas</option>
                     <option value="Mixto">Mixto</option>
+                    <option value="Mensual">Mensual (legacy)</option>
                   </select>
                 </label>
 
@@ -866,27 +936,30 @@ export function EmployeeFormModal({
                 <div className="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-center">
                   <label className="flex flex-col gap-gutter-xs">
                     <span className="font-body text-label-md text-light-on-surface">
-                      Salario básico mensual vigente (COP) *
+                      Salario semanal vigente (pago todos los viernes, COP) *
                     </span>
                     <input
                       type="number"
                       min={1}
-                      step={10000}
+                      step={1}
                       value={form.salaryCop}
                       onChange={(e) => handlePrimarySalaryChange(Number(e.target.value))}
                       className="min-h-[42px] px-3 py-2 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-md tabular-nums"
                     />
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
+                      Calculado sobre jornada completa de {fullDayHours}h/día (mañana y tarde • {weeklyDivisor}h/semana Lun–Vie).
+                    </span>
                   </label>
 
                   <div className="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col gap-1">
                     <p className="font-body text-label-sm text-light-on-surface-variant">
-                      Referencia tarifa global empresa ({schedule.monthlyHoursDivisor} h/mes)
+                      Equivalencia jornada {fullDayHours}h/día ({weeklyDivisor} h/sem)
                     </p>
                     <p className="font-mono text-mono-sm text-light-on-surface tabular-nums">
-                      Hora ord.: {formatCop(baseHourly)} • Extra diurna: {formatCop(dayExtraRate)}/h
+                      Día completo ({fullDayHours}h): {formatCop(fullDayRate)} • Hora: {formatCop(baseHourly)}/h
                     </p>
                     <p className="font-mono text-mono-sm text-light-primary tabular-nums">
-                      Extra nocturna: {formatCop(nightExtraRate)}/h
+                      Extra diurna: {formatCop(dayExtraRate)}/h • Nocturna: {formatCop(nightExtraRate)}/h
                     </p>
                   </div>
                 </div>
@@ -894,10 +967,10 @@ export function EmployeeFormModal({
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="font-headline text-title-md text-light-on-surface">
-                      Historial salarial con vigencia
+                      Historial salarial semanal con vigencia
                     </h3>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
-                      Registra incrementos salariales o cambios de vigencia.
+                      Registra incrementos semanales o cambios de vigencia.
                     </p>
                   </div>
                   <button
@@ -918,12 +991,12 @@ export function EmployeeFormModal({
                     >
                       <label className="md:col-span-4 flex flex-col gap-1">
                         <span className="font-body text-label-sm text-light-on-surface-variant">
-                          Monto (COP)
+                          Pago semanal (COP)
                         </span>
                         <input
                           type="number"
                           min={0}
-                          step={10000}
+                          step={1}
                           value={item.amountCop}
                           onChange={(e) =>
                             updateSalaryRow(idx, { amountCop: Number(e.target.value) })

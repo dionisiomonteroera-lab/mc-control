@@ -3,6 +3,8 @@ import { formatCop, formatMinutesAsHours, useAppStore } from '../../store/appSto
 import { Employee } from '../../types';
 import {
   buildEmployeeWeeklyReport,
+  buildWeeklyPayrollSummary,
+  CURRENT_WEEK_ISO,
   RECENT_WEEK_PRESETS,
   shiftIsoWeek,
 } from '../../utils/weekReports';
@@ -16,19 +18,45 @@ export function EmployeeReportsView({
   employee,
   initialTab = 'semana',
 }: EmployeeReportsViewProps) {
-  const { events, overtimeRequests, payrollRows, periodStatus } = useAppStore();
+  const { events, overtimeRequests, payrollRows, periodStatus, schedule } = useAppStore();
   const [tab, setTab] = useState<'semana' | 'historial' | 'pagos'>(initialTab);
-  const [selectedWeek, setSelectedWeek] = useState<string>('2026-W49');
-  const [slipOpen, setSlipOpen] = useState(false);
+  const [selectedWeek, setSelectedWeek] = useState<string>(CURRENT_WEEK_ISO);
+  const [slipWeekIso, setSlipWeekIso] = useState<string | null>(null);
 
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
 
   const empEvents = events.filter((e) => e.employeeId === employee.id);
-  const currentPayroll = payrollRows.find((r) => r.employeeId === employee.id);
   const weeklyReport = buildEmployeeWeeklyReport(selectedWeek, employee, overtimeRequests);
   const hasPresetMatch = RECENT_WEEK_PRESETS.some((p) => p.iso === selectedWeek);
+
+  const currentPaySummary = buildWeeklyPayrollSummary(
+    CURRENT_WEEK_ISO,
+    [employee],
+    overtimeRequests,
+    schedule,
+    payrollRows
+  );
+  const prevPaySummary = buildWeeklyPayrollSummary(
+    shiftIsoWeek(CURRENT_WEEK_ISO, -1),
+    [employee],
+    overtimeRequests,
+    schedule,
+    payrollRows
+  );
+  const prev2PaySummary = buildWeeklyPayrollSummary(
+    shiftIsoWeek(CURRENT_WEEK_ISO, -2),
+    [employee],
+    overtimeRequests,
+    schedule,
+    payrollRows
+  );
+
+  const activeSlipSummary = slipWeekIso
+    ? buildWeeklyPayrollSummary(slipWeekIso, [employee], overtimeRequests, schedule, payrollRows)
+    : null;
+  const activeSlipEntry = activeSlipSummary?.entries[0] || null;
 
   return (
     <>
@@ -37,7 +65,7 @@ export function EmployeeReportsView({
           Mis informes
         </h1>
         <span className="font-body text-body-sm text-light-on-surface-variant shrink-0">
-          {weeklyReport.rangeLabel}
+          {weeklyReport.payPeriod.paydayLabel}
         </span>
       </div>
 
@@ -152,7 +180,7 @@ export function EmployeeReportsView({
             </div>
             <div className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col justify-between">
               <span className="font-body text-body-sm text-light-on-surface-variant">
-                Fin semana
+                Fin sem. sumado
               </span>
               <p className="font-mono text-mono-md text-light-primary tabular-nums mt-gutter-xs">
                 {formatMinutesAsHours(weeklyReport.weekendMinutes)}
@@ -163,7 +191,7 @@ export function EmployeeReportsView({
           <article className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
             <header className="px-gutter-md py-3 border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-2">
               <h2 className="font-body text-title-md text-light-on-surface">
-                Jornada semanal (Lun–Vie)
+                Corte Sáb–Vie (Pago viernes)
               </h2>
               <span className="font-body text-body-sm text-light-on-surface-variant">
                 {weeklyReport.rangeLabel}
@@ -226,6 +254,22 @@ export function EmployeeReportsView({
               </span>
             </article>
           )}
+
+          {weeklyReport.deferredWeekendSummary && (
+            <article className="rounded-md bg-light-secondary-container/35 border border-light-secondary/40 p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <div>
+                <p className="font-body text-label-lg text-light-on-surface">
+                  {weeklyReport.deferredWeekendSummary.title}
+                </p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  {weeklyReport.deferredWeekendSummary.subtitle}
+                </p>
+              </div>
+              <span className="font-mono text-mono-md text-light-secondary tabular-nums shrink-0">
+                {weeklyReport.deferredWeekendSummary.durationLabel}
+              </span>
+            </article>
+          )}
         </section>
       )}
 
@@ -249,10 +293,10 @@ export function EmployeeReportsView({
             <div className="p-gutter-md flex items-center justify-between gap-gutter-sm">
               <div>
                 <p className="font-body text-label-lg text-light-on-surface">
-                  Sáb 5 dic • 1 sesión (QR)
+                  Sáb 5 dic • Fin de semana anterior
                 </p>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  08:00 a. m. – 12:00 p. m. • Fin de semana
+                  Se suma al pago del Vie 11 dic 2026
                 </p>
               </div>
               <span className="font-mono text-mono-sm text-light-on-surface tabular-nums shrink-0">
@@ -262,35 +306,45 @@ export function EmployeeReportsView({
             <div className="p-gutter-md flex items-center justify-between gap-gutter-sm">
               <div>
                 <p className="font-body text-label-lg text-light-on-surface">
-                  Vie 4 dic • Exterior (PIN)
+                  Vie 4 dic • Pago semanal
                 </p>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Edificio Laureles • Instalación puertas
+                  Corte Sáb 28 nov – Vie 4 dic 2026
                 </p>
               </div>
               <span className="font-mono text-mono-sm text-light-on-surface tabular-nums shrink-0">
-                09h 00m
+                Pagado
               </span>
             </div>
           </article>
         </section>
       )}
 
-      {/* Tab 3: Comprobantes de Pago */}
+      {/* Tab 3: Comprobantes de Pago (Todos los viernes) */}
       {tab === 'pagos' && (
         <section className="flex flex-col gap-gutter-sm" aria-label="Mis comprobantes de pago">
+          <p className="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 font-body text-body-sm text-light-on-surface-variant">
+            Ciclo de pago: <strong>todos los viernes</strong>. Las horas de fin de semana se suman al pago del viernes siguiente.
+          </p>
+
+          {employee.status === 'Vacaciones' && (
+            <p className="rounded bg-light-secondary-container/40 border border-light-secondary/40 px-3 py-2 font-body text-body-sm text-light-on-surface">
+              Estado: <strong>Vacaciones ({employee.vacationDays || 7} días)</strong> — Recibes tu pago semanal completo sin descuento.
+            </p>
+          )}
+
           <button
             type="button"
-            onClick={() => setSlipOpen(true)}
+            onClick={() => setSlipWeekIso(CURRENT_WEEK_ISO)}
             className="text-left rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:bg-light-surface-container-low transition-colors"
           >
             <div className="flex items-start justify-between gap-gutter-sm w-full">
               <div>
                 <p className="font-body text-title-md text-light-on-surface">
-                  Quincena 1 — Dic 2026
+                  Pago {currentPaySummary.payPeriod.paydayLabel}
                 </p>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  01 dic – 15 dic • {periodStatus === 'En revisión' ? 'Preliminar en revisión' : `Estado: ${periodStatus}`}
+                  Corte {currentPaySummary.payPeriod.cutoffRangeLabel} • {periodStatus}
                 </p>
               </div>
               <span
@@ -305,42 +359,49 @@ export function EmployeeReportsView({
             </div>
             <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant w-full">
               <span className="font-body text-body-sm text-light-on-surface-variant">
-                Neto estimado
+                Neto estimado viernes
               </span>
               <span className="font-mono text-mono-md text-light-primary tabular-nums">
-                {formatCop(currentPayroll?.netCop || 1431000)} COP
+                {formatCop(currentPaySummary.entries[0]?.row.netCop || 0)} COP
               </span>
             </div>
           </button>
 
-          <article className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
-            <div className="flex items-start justify-between gap-gutter-sm">
-              <div>
-                <p className="font-body text-title-md text-light-on-surface">
-                  Quincena 2 — Nov 2026
-                </p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">
-                  16 nov – 30 nov • Pagado 30 nov
-                </p>
+          {[prevPaySummary, prev2PaySummary].map((past) => (
+            <button
+              key={past.weekIso}
+              type="button"
+              onClick={() => setSlipWeekIso(past.weekIso)}
+              className="text-left rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:bg-light-surface-container-low transition-colors"
+            >
+              <div className="flex items-start justify-between gap-gutter-sm w-full">
+                <div>
+                  <p className="font-body text-title-md text-light-on-surface">
+                    Pago {past.payPeriod.paydayLabel}
+                  </p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    Corte {past.payPeriod.cutoffRangeLabel}
+                  </p>
+                </div>
+                <span className="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md shrink-0">
+                  Pagado
+                </span>
               </div>
-              <span className="px-gutter-sm py-1 rounded-full bg-success text-on-success font-body text-label-md shrink-0">
-                Pagado
-              </span>
-            </div>
-            <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
-              <span className="font-body text-body-sm text-light-on-surface-variant">
-                Neto pagado
-              </span>
-              <span className="font-mono text-mono-md text-light-on-surface tabular-nums">
-                $1.398.500 COP
-              </span>
-            </div>
-          </article>
+              <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant w-full">
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Neto pagado
+                </span>
+                <span className="font-mono text-mono-md text-light-on-surface tabular-nums">
+                  {formatCop(past.entries[0]?.row.netCop || 0)} COP
+                </span>
+              </div>
+            </button>
+          ))}
         </section>
       )}
 
-      {/* Payslip Detail Sheet */}
-      {slipOpen && currentPayroll && (
+      {/* Weekly Payslip Detail Sheet */}
+      {activeSlipSummary && activeSlipEntry && (
         <div
           className="fixed inset-0 z-30 bg-light-scrim/50 flex items-end justify-center p-gutter-md"
           role="dialog"
@@ -350,15 +411,15 @@ export function EmployeeReportsView({
             <header className="flex items-center justify-between">
               <div>
                 <h2 className="font-headline text-headline-md text-light-on-surface">
-                  Detalle Quincena 1 — Dic 2026
+                  Pago {activeSlipSummary.payPeriod.paydayLabel}
                 </h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  {employee.shortName} • {employee.code}
+                  {employee.shortName} • Corte {activeSlipSummary.payPeriod.cutoffRangeLabel}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setSlipOpen(false)}
+                onClick={() => setSlipWeekIso(null)}
                 className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low border border-light-outline-variant"
               >
                 <span className="material-symbols-outlined text-title-md">close</span>
@@ -368,28 +429,49 @@ export function EmployeeReportsView({
             <div className="divide-y divide-light-outline-variant border border-light-outline-variant rounded">
               <div className="px-3 py-2.5 flex justify-between text-body-md">
                 <span className="text-light-on-surface-variant">Ordinario Lun–Vie</span>
-                <span className="font-mono tabular-nums">{formatCop(currentPayroll.ordinaryCop)}</span>
+                <span className="font-mono tabular-nums">{formatCop(activeSlipEntry.row.ordinaryCop)}</span>
               </div>
               <div className="px-3 py-2.5 flex justify-between text-body-md">
                 <span className="text-light-on-surface-variant">Extras Lun–Vie</span>
-                <span className="font-mono tabular-nums">{formatCop(currentPayroll.overtimeCop)}</span>
+                <span className="font-mono tabular-nums">{formatCop(activeSlipEntry.row.overtimeCop)}</span>
+              </div>
+              <div className="px-3 py-2.5 flex justify-between text-body-md gap-2">
+                <span className="text-light-on-surface-variant">
+                  Fin de semana sumado ({activeSlipSummary.payPeriod.prevWeekendRangeLabel})
+                </span>
+                <span className="font-mono tabular-nums shrink-0">
+                  {formatCop(activeSlipEntry.row.weekendCop)}
+                </span>
               </div>
               <div className="px-3 py-2.5 flex justify-between text-body-md">
-                <span className="text-light-on-surface-variant">Fin de semana</span>
-                <span className="font-mono tabular-nums">{formatCop(currentPayroll.weekendCop)}</span>
-              </div>
-              <div className="px-3 py-2.5 flex justify-between text-body-md">
-                <span className="text-light-on-surface-variant">Deducciones</span>
-                <span className="font-mono text-light-error tabular-nums">
-                  -{formatCop(currentPayroll.deductionsCop)}
+                <span className="text-light-on-surface-variant">
+                  {employee.status === 'Vacaciones' ? 'Vacaciones (Sin descuento)' : 'Deducciones (8%)'}
+                </span>
+                <span
+                  className={`font-mono tabular-nums ${
+                    activeSlipEntry.row.deductionsCop > 0 ? 'text-light-error' : 'text-success'
+                  }`}
+                >
+                  {activeSlipEntry.row.deductionsCop > 0
+                    ? `-${formatCop(activeSlipEntry.row.deductionsCop)}`
+                    : '$0'}
                 </span>
               </div>
             </div>
 
+            {activeSlipEntry.deferredWeekendMinutes > 0 && (
+              <p className="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 font-body text-body-sm text-light-on-surface-variant">
+                Tus horas de {activeSlipSummary.payPeriod.currentWeekendRangeLabel} (
+                {formatMinutesAsHours(activeSlipEntry.deferredWeekendMinutes)} •{' '}
+                {formatCop(activeSlipEntry.deferredWeekendCop)}) pasan al pago del{' '}
+                <strong>{activeSlipSummary.payPeriod.nextPaydayLabel}</strong>.
+              </p>
+            )}
+
             <div className="rounded bg-light-surface-container-low p-gutter-md flex items-center justify-between">
-              <span className="font-body text-label-lg">Neto estimado</span>
+              <span className="font-body text-label-lg">Neto del viernes</span>
               <span className="font-mono text-headline-md text-light-primary tabular-nums">
-                {formatCop(currentPayroll.netCop)} COP
+                {formatCop(activeSlipEntry.row.netCop)} COP
               </span>
             </div>
           </div>

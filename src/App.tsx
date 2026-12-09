@@ -20,7 +20,7 @@ import { AppProvider, useAppStore } from './store/appStore';
 import { AdminSection } from './types';
 
 const SECTION_TITLES: Record<AdminSection, string> = {
-  dashboard: 'Dashboard administrativo',
+  dashboard: 'Control administrador',
   empleados: 'Empleados y expediente',
   asistencia: 'Control de asistencia y bitácora',
   horarios: 'Configuración de jornada y horarios',

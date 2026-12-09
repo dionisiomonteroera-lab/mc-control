@@ -81,11 +81,14 @@ export interface EmployeeUpsertInput {
   roleTitle: string;
   department: string;
   hireDate?: string;
-  remunerationType: 'Mensual' | 'Por horas' | 'Mixto';
+  remunerationType: 'Semanal' | 'Mensual' | 'Por horas' | 'Mixto';
   contractType?: string;
   salaryCop: number;
   assignedSchedule?: string;
   status?: EmployeeStatus;
+  vacationDays?: number;
+  vacationStartDate?: string;
+  vacationEndDate?: string;
   contracts?: ContractRecord[];
   salaryHistory?: SalaryHistoryEntry[];
   documents?: DocumentRecord[];
@@ -349,6 +352,14 @@ function mergeScheduleWithDefaults(raw?: Partial<ScheduleConfig>): ScheduleConfi
       : r.breakAfternoonTime || base.breakAfternoonTime,
     breakWindowMin,
     breakDurationMin,
+    fullDayHours:
+      typeof r.fullDayHours === 'number' && r.fullDayHours > 0
+        ? r.fullDayHours
+        : base.fullDayHours || 10,
+    weeklyHoursDivisor:
+      typeof r.weeklyHoursDivisor === 'number' && r.weeklyHoursDivisor > 0
+        ? r.weeklyHoursDivisor
+        : base.weeklyHoursDivisor || 50,
     monthlyHoursDivisor:
       typeof r.monthlyHoursDivisor === 'number' && r.monthlyHoursDivisor > 0
         ? r.monthlyHoursDivisor
@@ -427,8 +438,36 @@ export function getOvertimeRuleForCategory(
   return rates[key] || INITIAL_SCHEDULE.overtimeRates[key];
 }
 
+export function getDailyFullShiftHours(schedule?: ScheduleConfig): number {
+  return schedule?.fullDayHours && schedule.fullDayHours > 0 ? schedule.fullDayHours : 10;
+}
+
+export function getWeeklyHoursDivisor(schedule?: ScheduleConfig): number {
+  if (schedule?.weeklyHoursDivisor && schedule.weeklyHoursDivisor > 0) {
+    return schedule.weeklyHoursDivisor;
+  }
+  return getDailyFullShiftHours(schedule) * 5;
+}
+
+export function calculateBaseHourlyRateCop(
+  weeklySalaryCop: number,
+  schedule?: ScheduleConfig
+): number {
+  const divisor = getWeeklyHoursDivisor(schedule);
+  return Math.max(0, weeklySalaryCop) / divisor;
+}
+
+export function calculateDailyFullShiftRateCop(
+  weeklySalaryCop: number,
+  schedule?: ScheduleConfig
+): number {
+  return Math.round(
+    calculateBaseHourlyRateCop(weeklySalaryCop, schedule) * getDailyFullShiftHours(schedule)
+  );
+}
+
 export function calculateOvertimeHourPriceCop(
-  salaryCop: number,
+  weeklySalaryCop: number,
   category: OvertimeCategory,
   schedule: ScheduleConfig
 ): number {
@@ -437,8 +476,7 @@ export function calculateOvertimeHourPriceCop(
   if (rule.mode === 'fixed_cop') {
     return Math.max(0, Math.round(rule.value));
   }
-  const divisor = schedule.monthlyHoursDivisor > 0 ? schedule.monthlyHoursDivisor : 235;
-  const baseHourly = Math.max(0, salaryCop) / divisor;
+  const baseHourly = calculateBaseHourlyRateCop(weeklySalaryCop, schedule);
   if (key === 'nightSurcharge') {
     return Math.round(baseHourly * (rule.value / 100));
   }
@@ -446,12 +484,14 @@ export function calculateOvertimeHourPriceCop(
 }
 
 export function calculateOvertimeTotalCop(
-  salaryCop: number,
+  weeklySalaryCop: number,
   category: OvertimeCategory,
   hours: number,
   schedule: ScheduleConfig
 ): number {
-  return Math.round(calculateOvertimeHourPriceCop(salaryCop, category, schedule) * Math.max(0, hours));
+  return Math.round(
+    calculateOvertimeHourPriceCop(weeklySalaryCop, category, schedule) * Math.max(0, hours)
+  );
 }
 
 export function formatOvertimeRuleLabel(rule: OvertimeRateRule): string {
@@ -494,6 +534,10 @@ interface AppContextValue extends PersistedState {
   ) => Promise<{ employee: Employee; inviteResult?: InvitationDispatchResult }>;
   updateEmployee: (id: string, patch: Partial<Employee>) => Promise<void>;
   toggleSuspendEmployee: (id: string) => Promise<void>;
+  setEmployeeVacation: (
+    id: string,
+    input: { enabled: boolean; days?: number; startDate?: string; endDate?: string }
+  ) => Promise<void>;
   sendEmployeeInvitation: (
     employeeId: string,
     overrideEmail?: string,
@@ -1429,7 +1473,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const activeSalaryEntry = salaryHistory.find((s) => s.status === 'Vigente');
     const resolvedSalary =
-      input.salaryCop > 0 ? input.salaryCop : activeSalaryEntry?.amountCop || 2000000;
+      input.salaryCop > 0 ? input.salaryCop : activeSalaryEntry?.amountCop || 500000;
 
     const documents: DocumentRecord[] =
       input.documents && input.documents.length > 0
@@ -1470,7 +1514,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       remunerationType: input.remunerationType,
       contractType: (input.contractType?.trim() || activeContract?.type || 'Término indefinido').slice(0, 100),
       salaryCop: resolvedSalary,
-      assignedSchedule: (input.assignedSchedule?.trim() || 'Lun–Vie • 7 a. m. – 5 p. m.').slice(0, 120),
+      assignedSchedule: (
+        input.assignedSchedule?.trim() || 'Lun–Vie • 10h (Mañana y tarde)'
+      ).slice(0, 120),
       status,
       attendanceStatus: status === 'Activo' ? 'Fuera de turno' : 'Ausente',
       sessionLabel: `${input.roleTitle.trim()} • Nuevo ingreso`.slice(0, 140),
@@ -1482,6 +1528,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       inBreak: false,
       inviteStatus: options?.sendInvite ? 'Enviada' : 'Pendiente',
       invitedAt: options?.sendInvite ? formatColombiaDateTimeLabel(new Date()) : '',
+      vacationDays: status === 'Vacaciones' ? Math.max(1, Number(input.vacationDays) || 7) : undefined,
+      vacationStartDate: status === 'Vacaciones' ? input.vacationStartDate || '' : undefined,
+      vacationEndDate: status === 'Vacaciones' ? input.vacationEndDate || '' : undefined,
       contracts,
       salaryHistory,
       documents,
@@ -1501,19 +1550,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (state.periodStatus === 'En revisión' && status !== 'Suspendido') {
-      const halfSalary = Math.round(resolvedSalary / 2);
-      const ded = Math.round(halfSalary * 0.08);
+      const weeklySalary = Math.round(resolvedSalary);
+      const ded = status === 'Vacaciones' ? 0 : Math.round(weeklySalary * 0.08);
       const newPayrollRow: PayrollRow = {
         employeeId: created.id,
         employeeEmailLower: emailLower,
         employeeName: created.shortName,
         code: created.code,
         remuneration: created.remunerationType,
-        ordinaryCop: halfSalary,
+        ordinaryCop: weeklySalary,
         overtimeCop: 0,
         weekendCop: 0,
         deductionsCop: ded,
-        netCop: halfSalary - ded,
+        netCop: weeklySalary - ded,
       };
       try {
         await setDoc(doc(db, 'payroll', created.id), {
@@ -1582,6 +1631,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const nextEmail = (patch.email !== undefined ? patch.email.trim() : target.email).slice(0, 160);
     const nextEmailLower = nextEmail.toLowerCase();
 
+    const nextStatus = patch.status ?? target.status;
+    const nextVacationDays =
+      nextStatus === 'Vacaciones'
+        ? Math.max(1, Math.min(365, Number(patch.vacationDays ?? target.vacationDays ?? 7) || 7))
+        : 0;
+    const nextVacationStart =
+      nextStatus === 'Vacaciones'
+        ? (patch.vacationStartDate ?? target.vacationStartDate ?? '').slice(0, 40)
+        : '';
+    const nextVacationEnd =
+      nextStatus === 'Vacaciones'
+        ? (patch.vacationEndDate ?? target.vacationEndDate ?? '').slice(0, 40)
+        : '';
+
     const updatePayload = stripUndefined({
       code: (patch.code ?? target.code).slice(0, 32),
       initials: nextInitials,
@@ -1603,8 +1666,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       contractType: nextContractType,
       salaryCop: nextSalaryCop,
       assignedSchedule: (patch.assignedSchedule ?? target.assignedSchedule).slice(0, 120),
-      status: patch.status ?? target.status,
+      status: nextStatus,
       attendanceStatus: patch.attendanceStatus ?? target.attendanceStatus,
+      methodLabel:
+        nextStatus === 'Vacaciones'
+          ? 'Vacaciones remuneradas'
+          : target.status === 'Vacaciones' && nextStatus === 'Activo'
+          ? 'Sin marcación hoy'
+          : target.methodLabel,
+      projectLabel:
+        nextStatus === 'Vacaciones'
+          ? `Vacaciones • ${nextVacationDays} días`
+          : target.status === 'Vacaciones' && nextStatus === 'Activo'
+          ? 'Taller Principal'
+          : target.projectLabel,
+      vacationDays: nextVacationDays,
+      vacationStartDate: nextVacationStart,
+      vacationEndDate: nextVacationEnd,
       contracts: nextContracts,
       salaryHistory: nextSalaryHistory,
       documents: (patch.documents ?? target.documents).slice(0, 50),
@@ -1620,8 +1698,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (state.periodStatus === 'En revisión') {
       const payrollRow = state.payrollRows.find((r) => r.employeeId === id);
       if (payrollRow) {
-        const ordinaryCop = Math.round(nextSalaryCop / 2);
-        const deductionsCop = Math.round(ordinaryCop * 0.08);
+        const ordinaryCop = Math.round(nextSalaryCop);
+        const deductionsCop = nextStatus === 'Vacaciones' ? 0 : Math.round(ordinaryCop * 0.08);
         try {
           await updateDoc(doc(db, 'payroll', id), {
             employeeName: nextShortName,
@@ -1643,6 +1721,60 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       'Actualización integral de expediente',
       'Empleados',
       `Expediente actualizado para ${nextShortName} (${updatePayload.code}).`
+    );
+  };
+
+  const setEmployeeVacation: AppContextValue['setEmployeeVacation'] = async (id, input) => {
+    const target = state.employees.find((e) => e.id === id);
+    if (!target) return;
+
+    const enabled = input.enabled;
+    const days = enabled ? Math.max(1, Math.min(365, Math.round(input.days || 7))) : 0;
+    const startDate = enabled ? (input.startDate || '2026-12-08').slice(0, 40) : '';
+    const endDate = enabled ? (input.endDate || startDate).slice(0, 40) : '';
+    const nextStatus: EmployeeStatus = enabled ? 'Vacaciones' : 'Activo';
+
+    try {
+      await updateDoc(doc(db, 'employees', id), {
+        status: nextStatus,
+        attendanceStatus: enabled ? 'Ausente' : 'Fuera de turno',
+        inBreak: false,
+        methodLabel: enabled ? 'Vacaciones remuneradas' : 'Sin marcación hoy',
+        projectLabel: enabled ? `Vacaciones • ${days} días` : 'Taller Principal',
+        vacationDays: days,
+        vacationStartDate: startDate,
+        vacationEndDate: endDate,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `employees/${id}`);
+    }
+
+    if (state.periodStatus === 'En revisión') {
+      const payrollRow = state.payrollRows.find((r) => r.employeeId === id);
+      if (payrollRow) {
+        const ordinaryCop = Math.round(target.salaryCop);
+        const deductionsCop = enabled ? 0 : Math.round(ordinaryCop * 0.08);
+        try {
+          await updateDoc(doc(db, 'payroll', id), {
+            ordinaryCop,
+            deductionsCop,
+            netCop: ordinaryCop + payrollRow.overtimeCop + payrollRow.weekendCop - deductionsCop,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.UPDATE, `payroll/${id}`);
+        }
+      }
+    }
+
+    await writeAudit(
+      auth.currentUser?.displayName || 'Admin General',
+      enabled ? `Vacaciones asignadas (${days} días)` : 'Fin de vacaciones',
+      'Empleados',
+      enabled
+        ? `${target.shortName} (${target.code}) en vacaciones del ${startDate} al ${endDate} con pago semanal sin descuento.`
+        : `${target.shortName} (${target.code}) regresó de vacaciones a estado Activo.`
     );
   };
 
@@ -1833,7 +1965,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       auth.currentUser?.displayName || 'Admin General',
       `Período de nómina: ${next}`,
       'Nómina',
-      `Quincena 1 Diciembre 2026 pasó a estado ${next}.`
+      `Ciclo semanal (Pago Vie 11 dic 2026) pasó a estado ${next}.`
     );
   };
 
@@ -2412,6 +2544,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addEmployee,
         updateEmployee,
         toggleSuspendEmployee,
+        setEmployeeVacation,
         sendEmployeeInvitation,
         revokeEmployeeInvitation,
         updateSchedule,

@@ -101,6 +101,27 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
 
   return (
     <>
+      {employee.status === 'Vacaciones' && (
+        <section aria-label="Estado de vacaciones">
+          <div className="rounded-md bg-light-secondary-container/45 border border-light-secondary/40 p-gutter-md flex items-start gap-gutter-sm">
+            <span className="material-symbols-outlined text-light-primary text-title-lg mt-0.5" aria-hidden="true">
+              beach_access
+            </span>
+            <div>
+              <p className="font-body text-label-lg text-light-on-surface">
+                Actualmente en vacaciones ({employee.vacationDays || 7} días)
+              </p>
+              <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                {employee.vacationStartDate && employee.vacationEndDate
+                  ? `Del ${employee.vacationStartDate} al ${employee.vacationEndDate}. `
+                  : ''}
+                Tu pago semanal de los viernes se mantiene completo y sin descuentos.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Shift Status & Live Server Clock Card */}
       <section aria-label="Estado de la jornada actual">
         <article className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">

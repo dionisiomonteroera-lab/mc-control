@@ -1,6 +1,6 @@
 export type UserRole = 'empleado' | 'admin';
 
-export type EmployeeStatus = 'Activo' | 'Incapacidad' | 'Suspendido';
+export type EmployeeStatus = 'Activo' | 'Vacaciones' | 'Incapacidad' | 'Suspendido';
 
 export type AttendanceStatus = 'En turno' | 'Exterior' | 'Pausa activa' | 'Ausente' | 'Fuera de turno';
 
@@ -73,7 +73,7 @@ export interface Employee {
   roleTitle: string;
   department: string;
   hireDate: string;
-  remunerationType: 'Mensual' | 'Por horas' | 'Mixto';
+  remunerationType: 'Semanal' | 'Mensual' | 'Por horas' | 'Mixto';
   contractType: string;
   salaryCop: number;
   assignedSchedule: string;
@@ -89,6 +89,9 @@ export interface Employee {
   breakStartedAtMs?: number;
   breakEndsAtMs?: number;
   preBreakStatus?: 'En turno' | 'Exterior';
+  vacationDays?: number;
+  vacationStartDate?: string;
+  vacationEndDate?: string;
   inviteStatus?: InviteStatus;
   invitedAt?: string;
   authUid?: string;
@@ -157,8 +160,10 @@ export interface OvertimeRatesConfig {
 }
 
 export interface ScheduleConfig {
+  morningEnabled?: boolean;
   morningStart: string;
   morningEnd: string;
+  afternoonEnabled?: boolean;
   afternoonStart: string;
   afternoonEnd: string;
   breakMorningTime: string;
@@ -167,6 +172,8 @@ export interface ScheduleConfig {
   breakAfternoonStart?: string;
   breakWindowMin?: number;
   breakDurationMin: number;
+  fullDayHours?: number;
+  weeklyHoursDivisor?: number;
   monthlyHoursDivisor: number;
   overtimeDayPct: number;
   overtimeNightPct: number;
@@ -205,7 +212,7 @@ export interface PayrollRow {
   employeeEmailLower?: string;
   employeeName: string;
   code: string;
-  remuneration: 'Mensual' | 'Por horas' | 'Mixto';
+  remuneration: 'Semanal' | 'Mensual' | 'Por horas' | 'Mixto';
   ordinaryCop: number;
   overtimeCop: number;
   weekendCop: number;

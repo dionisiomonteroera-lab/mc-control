@@ -22,7 +22,7 @@ function formatDur(mins: number): string {
   return `${h}h ${m.toString().padStart(2, '0')}m`;
 }
 
-const REFERENCE_SALARY_COP = 2450000;
+const REFERENCE_SALARY_COP = 500000;
 
 const OVERTIME_RULE_CARDS: {
   key: keyof OvertimeRatesConfig;
@@ -60,34 +60,87 @@ export function SchedulesView() {
   const [excModal, setExcModal] = useState(false);
   const [excForm, setExcForm] = useState({ employeeName: '', detail: '', badge: 'Acuerdo' });
   const [inlineSaved, setInlineSaved] = useState(false);
+  const [savingShifts, setSavingShifts] = useState(false);
+  const [shiftsSaved, setShiftsSaved] = useState(false);
+  const [shiftError, setShiftError] = useState<string | null>(null);
 
   useEffect(() => {
     setDraft(schedule);
   }, [schedule]);
 
+  const morningEnabled = draft.morningEnabled !== false;
+  const afternoonEnabled = draft.afternoonEnabled !== false;
+  const morningMins = morningEnabled ? diffTimeMinutes(draft.morningStart, draft.morningEnd) : 0;
+  const afternoonMins = afternoonEnabled ? diffTimeMinutes(draft.afternoonStart, draft.afternoonEnd) : 0;
+  const totalHoursNumeric = Math.round(((morningMins + afternoonMins) / 60) * 10) / 10;
+  const totalHoursLabel = Number.isInteger(totalHoursNumeric)
+    ? `${totalHoursNumeric}`
+    : totalHoursNumeric.toFixed(1);
+
+  const hasShiftChanges =
+    (schedule.morningEnabled !== false) !== morningEnabled ||
+    (schedule.afternoonEnabled !== false) !== afternoonEnabled ||
+    draft.morningStart !== schedule.morningStart ||
+    draft.morningEnd !== schedule.morningEnd ||
+    draft.afternoonStart !== schedule.afternoonStart ||
+    draft.afternoonEnd !== schedule.afternoonEnd ||
+    (draft.breakMorningStart || '10:00') !== (schedule.breakMorningStart || '10:00') ||
+    (draft.breakAfternoonStart || '15:30') !== (schedule.breakAfternoonStart || '15:30') ||
+    (draft.breakWindowMin || 10) !== (schedule.breakWindowMin || 10) ||
+    (draft.breakDurationMin || 10) !== (schedule.breakDurationMin || 10);
+
+  const validateAndSaveSchedule = async (targetDraft = draft): Promise<boolean> => {
+    setShiftError(null);
+    const mOn = targetDraft.morningEnabled !== false;
+    const aOn = targetDraft.afternoonEnabled !== false;
+
+    if (!mOn && !aOn) {
+      setShiftError('Debe quedar al menos una jornada activa (mañana o tarde).');
+      return false;
+    }
+    if (mOn && diffTimeMinutes(targetDraft.morningStart, targetDraft.morningEnd) <= 0) {
+      setShiftError('En Jornada mañana, la hora de finalización debe ser mayor a la de inicio.');
+      return false;
+    }
+    if (aOn && diffTimeMinutes(targetDraft.afternoonStart, targetDraft.afternoonEnd) <= 0) {
+      setShiftError('En Jornada tarde, la hora de finalización debe ser mayor a la de inicio.');
+      return false;
+    }
+
+    setSavingShifts(true);
+    try {
+      await updateSchedule(targetDraft);
+      window.dispatchEvent(new CustomEvent('mc-schedule-saved'));
+      setShiftsSaved(true);
+      setTimeout(() => setShiftsSaved(false), 3000);
+      return true;
+    } catch (err: unknown) {
+      setShiftError(err instanceof Error ? err.message : 'No se pudo guardar el horario.');
+      return false;
+    } finally {
+      setSavingShifts(false);
+    }
+  };
+
   useEffect(() => {
     const handler = () => {
-      updateSchedule(draft);
-      window.dispatchEvent(new CustomEvent('mc-schedule-saved'));
+      void validateAndSaveSchedule(draft);
     };
     window.addEventListener('mc-save-schedule', handler);
     return () => window.removeEventListener('mc-save-schedule', handler);
-  }, [draft, updateSchedule]);
-
-  const morningMins = diffTimeMinutes(draft.morningStart, draft.morningEnd);
-  const afternoonMins = diffTimeMinutes(draft.afternoonStart, draft.afternoonEnd);
-  const totalHoursLabel = Math.round((morningMins + afternoonMins) / 60);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
 
   const toggleSat = () => {
     const next = { ...draft, saturdayEnabled: !draft.saturdayEnabled };
     setDraft(next);
-    updateSchedule(next);
+    void updateSchedule(next);
   };
 
   const toggleSun = () => {
     const next = { ...draft, sundayEnabled: !draft.sundayEnabled };
     setDraft(next);
-    updateSchedule(next);
+    void updateSchedule(next);
   };
 
   const updateRateRule = (
@@ -123,8 +176,8 @@ export function SchedulesView() {
     });
   };
 
-  const handleSaveRatesInline = () => {
-    updateSchedule(draft);
+  const handleSaveRatesInline = async () => {
+    await updateSchedule(draft);
     window.dispatchEvent(new CustomEvent('mc-schedule-saved'));
     setInlineSaved(true);
     setTimeout(() => setInlineSaved(false), 2500);
@@ -167,14 +220,43 @@ export function SchedulesView() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               {/* Morning Block */}
-              <div className="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-body text-title-md text-light-on-surface">
-                    Jornada mañana
-                  </span>
-                  <span className="font-mono text-mono-sm text-light-primary tabular-nums">
-                    {formatDur(morningMins)}
-                  </span>
+              <div
+                className={`rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm ${
+                  morningEnabled ? '' : 'opacity-70'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-body text-title-md text-light-on-surface block">
+                      Jornada mañana
+                    </span>
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
+                      {morningEnabled
+                        ? `${format24hTo12h(draft.morningStart)} – ${format24hTo12h(draft.morningEnd)}`
+                        : 'Deshabilitada'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono text-mono-sm text-light-primary tabular-nums">
+                      {formatDur(morningMins)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-pressed={morningEnabled}
+                      onClick={() => {
+                        setShiftsSaved(false);
+                        setShiftError(null);
+                        setDraft({ ...draft, morningEnabled: !morningEnabled });
+                      }}
+                      className={`px-2.5 py-1 rounded-full font-body text-label-sm transition-colors ${
+                        morningEnabled
+                          ? 'bg-success text-on-success'
+                          : 'bg-light-surface-variant text-light-on-surface-variant'
+                      }`}
+                    >
+                      {morningEnabled ? 'Activa' : 'Inactiva'}
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-gutter-sm">
                   <label className="flex flex-col gap-gutter-xs">
@@ -183,9 +265,14 @@ export function SchedulesView() {
                     </span>
                     <input
                       type="time"
+                      disabled={!morningEnabled}
                       value={draft.morningStart}
-                      onChange={(e) => setDraft({ ...draft, morningStart: e.target.value })}
-                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-sm"
+                      onChange={(e) => {
+                        setShiftsSaved(false);
+                        setShiftError(null);
+                        setDraft({ ...draft, morningStart: e.target.value });
+                      }}
+                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-sm disabled:opacity-50"
                     />
                   </label>
                   <label className="flex flex-col gap-gutter-xs">
@@ -194,23 +281,57 @@ export function SchedulesView() {
                     </span>
                     <input
                       type="time"
+                      disabled={!morningEnabled}
                       value={draft.morningEnd}
-                      onChange={(e) => setDraft({ ...draft, morningEnd: e.target.value })}
-                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-sm"
+                      onChange={(e) => {
+                        setShiftsSaved(false);
+                        setShiftError(null);
+                        setDraft({ ...draft, morningEnd: e.target.value });
+                      }}
+                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-sm disabled:opacity-50"
                     />
                   </label>
                 </div>
               </div>
 
               {/* Afternoon Block */}
-              <div className="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-body text-title-md text-light-on-surface">
-                    Jornada tarde
-                  </span>
-                  <span className="font-mono text-mono-sm text-light-primary tabular-nums">
-                    {formatDur(afternoonMins)}
-                  </span>
+              <div
+                className={`rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm ${
+                  afternoonEnabled ? '' : 'opacity-70'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-body text-title-md text-light-on-surface block">
+                      Jornada tarde
+                    </span>
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
+                      {afternoonEnabled
+                        ? `${format24hTo12h(draft.afternoonStart)} – ${format24hTo12h(draft.afternoonEnd)}`
+                        : 'Deshabilitada'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono text-mono-sm text-light-primary tabular-nums">
+                      {formatDur(afternoonMins)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-pressed={afternoonEnabled}
+                      onClick={() => {
+                        setShiftsSaved(false);
+                        setShiftError(null);
+                        setDraft({ ...draft, afternoonEnabled: !afternoonEnabled });
+                      }}
+                      className={`px-2.5 py-1 rounded-full font-body text-label-sm transition-colors ${
+                        afternoonEnabled
+                          ? 'bg-success text-on-success'
+                          : 'bg-light-surface-variant text-light-on-surface-variant'
+                      }`}
+                    >
+                      {afternoonEnabled ? 'Activa' : 'Inactiva'}
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-gutter-sm">
                   <label className="flex flex-col gap-gutter-xs">
@@ -219,9 +340,14 @@ export function SchedulesView() {
                     </span>
                     <input
                       type="time"
+                      disabled={!afternoonEnabled}
                       value={draft.afternoonStart}
-                      onChange={(e) => setDraft({ ...draft, afternoonStart: e.target.value })}
-                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-sm"
+                      onChange={(e) => {
+                        setShiftsSaved(false);
+                        setShiftError(null);
+                        setDraft({ ...draft, afternoonStart: e.target.value });
+                      }}
+                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-sm disabled:opacity-50"
                     />
                   </label>
                   <label className="flex flex-col gap-gutter-xs">
@@ -230,9 +356,14 @@ export function SchedulesView() {
                     </span>
                     <input
                       type="time"
+                      disabled={!afternoonEnabled}
                       value={draft.afternoonEnd}
-                      onChange={(e) => setDraft({ ...draft, afternoonEnd: e.target.value })}
-                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-sm"
+                      onChange={(e) => {
+                        setShiftsSaved(false);
+                        setShiftError(null);
+                        setDraft({ ...draft, afternoonEnd: e.target.value });
+                      }}
+                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-sm disabled:opacity-50"
                     />
                   </label>
                 </div>
@@ -335,6 +466,54 @@ export function SchedulesView() {
                 <strong>{format24hTo12h(draft.breakAfternoonStart || '15:30')} – {addMinutesTo24hAs12h(draft.breakAfternoonStart || '15:30', draft.breakWindowMin || 10)}</strong>
               </p>
             </div>
+
+            {shiftError && (
+              <p className="font-body text-body-sm text-light-error bg-light-error-container px-3 py-2 rounded">
+                {shiftError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                {shiftsSaved
+                  ? 'Jornadas y pausas activas guardadas y sincronizadas con los empleados.'
+                  : hasShiftChanges
+                  ? 'Tienes cambios sin guardar en las jornadas.'
+                  : 'Las jornadas vigentes se muestran automáticamente en la app del empleado.'}
+              </p>
+              <div className="flex items-center gap-gutter-xs">
+                {hasShiftChanges && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraft(schedule);
+                      setShiftError(null);
+                      setShiftsSaved(false);
+                    }}
+                    className="px-gutter-md py-2 rounded-md border border-light-outline-variant text-light-on-surface font-body text-label-md hover:bg-light-surface-container-low"
+                  >
+                    Restablecer
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={savingShifts}
+                  onClick={() => void validateAndSaveSchedule(draft)}
+                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-md bg-light-primary text-light-on-primary font-body text-label-md hover:bg-light-primary-container disabled:opacity-60 whitespace-nowrap"
+                >
+                  <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
+                    {shiftsSaved ? 'check_circle' : 'save'}
+                  </span>
+                  <span>
+                    {savingShifts
+                      ? 'Guardando...'
+                      : shiftsSaved
+                      ? 'Jornadas guardadas'
+                      : 'Guardar jornadas'}
+                  </span>
+                </button>
+              </div>
+            </div>
           </section>
 
           {/* Global Overtime Pricing Rules */}
@@ -354,22 +533,24 @@ export function SchedulesView() {
 
               <label className="flex items-center gap-2 rounded bg-light-surface-container-low border border-light-outline-variant px-2.5 py-1.5">
                 <span className="font-body text-label-sm text-light-on-surface-variant whitespace-nowrap">
-                  Divisor mensual:
+                  Base semanal (10h/día):
                 </span>
                 <input
                   type="number"
-                  min={100}
-                  max={300}
-                  value={draft.monthlyHoursDivisor}
-                  onChange={(e) =>
+                  min={20}
+                  max={80}
+                  value={draft.weeklyHoursDivisor || 50}
+                  onChange={(e) => {
+                    const nextWeekly = Math.max(20, Number(e.target.value) || 50);
                     setDraft({
                       ...draft,
-                      monthlyHoursDivisor: Math.max(100, Number(e.target.value) || 235),
-                    })
-                  }
+                      weeklyHoursDivisor: nextWeekly,
+                      fullDayHours: Math.round((nextWeekly / 5) * 10) / 10,
+                    });
+                  }}
                   className="w-16 px-2 py-1 rounded border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm text-right tabular-nums"
                 />
-                <span className="font-body text-label-sm text-light-on-surface-variant">h</span>
+                <span className="font-body text-label-sm text-light-on-surface-variant">h/sem</span>
               </label>
             </header>
 
@@ -440,7 +621,7 @@ export function SchedulesView() {
                       <input
                         type="number"
                         min={0}
-                        step={rule.mode === 'fixed_cop' ? 500 : 5}
+                        step="any"
                         value={rule.value}
                         onChange={(e) =>
                           updateRateRule(item.key, item.category, item.defaultPct, {
@@ -456,7 +637,7 @@ export function SchedulesView() {
                     </label>
 
                     <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                      Ref. $2.450.000: <strong className="font-mono text-light-on-surface">{formatCop(previewHourCop)}/h</strong>
+                      Ref. $500.000/sem: <strong className="font-mono text-light-on-surface">{formatCop(previewHourCop)}/h</strong>
                     </p>
                   </div>
                 );
@@ -592,7 +773,7 @@ export function SchedulesView() {
                   <input
                     type="number"
                     min={0}
-                    step={sundayRule.mode === 'fixed_cop' ? 500 : 5}
+                    step="any"
                     value={sundayRule.value}
                     onChange={(e) =>
                       updateRateRule('sundayHoliday', 'Fin de semana', 75, {
@@ -609,7 +790,7 @@ export function SchedulesView() {
               </div>
 
               <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                Ref. $2.450.000: <strong className="font-mono text-light-on-surface">{formatCop(sundayPreview)}/h</strong> • Requiere autorización previa.
+                Ref. $500.000/sem: <strong className="font-mono text-light-on-surface">{formatCop(sundayPreview)}/h</strong> • Requiere autorización previa.
               </p>
             </div>
           </section>

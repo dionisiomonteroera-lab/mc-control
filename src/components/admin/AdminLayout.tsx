@@ -12,7 +12,7 @@ interface AdminLayoutProps {
 }
 
 const PRIMARY_NAV: { id: AdminSection; label: string; icon: string }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { id: 'dashboard', label: 'Control', icon: 'dashboard' },
   { id: 'empleados', label: 'Empleados', icon: 'groups' },
   { id: 'asistencia', label: 'Asistencia', icon: 'qr_code_scanner' },
   { id: 'horarios', label: 'Horarios', icon: 'schedule' },
