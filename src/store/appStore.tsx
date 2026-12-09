@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -43,6 +44,9 @@ import {
   OperationType,
 } from '../firebase';
 import {
+  AdminInvitation,
+  AdminPrivilegeRole,
+  AdminRecordItem,
   AttendanceEvent,
   AuditEntry,
   CarpentryProject,
@@ -64,6 +68,10 @@ import {
   SessionUser,
   UserRole,
 } from '../types';
+import {
+  buildAdminInviteUrl,
+  validateNewAdminInput,
+} from '../utils/adminManagement';
 import {
   buildBreakEndPayload,
   buildBreakStartPayload,
@@ -101,17 +109,12 @@ export interface EmployeeUpsertInput {
   documents?: DocumentRecord[];
 }
 
-interface AdminRecordItem {
-  uid: string;
-  email: string;
-  displayName: string;
-}
-
 interface PersistedState {
   session: SessionUser | null;
   employees: Employee[];
   invitations: EmployeeInvitation[];
   admins: AdminRecordItem[];
+  adminInvites: AdminInvitation[];
   events: AttendanceEvent[];
   observations: DailyObservation[];
   projects: CarpentryProject[];
@@ -126,6 +129,7 @@ interface PersistedState {
 const PENDING_EMAIL_KEY = 'maderacolors_email_for_signin';
 const PENDING_ROLE_KEY = 'maderacolors_intended_role';
 const PENDING_INVITE_KEY = 'maderacolors_pending_invite_id';
+const PENDING_ADMIN_INVITE_KEY = 'maderacolors_pending_admin_invite_id';
 
 function stripUndefined<T>(value: T): T {
   if (Array.isArray(value)) {
@@ -511,6 +515,7 @@ function createEmptyState(): PersistedState {
     employees: [],
     invitations: [],
     admins: [],
+    adminInvites: [],
     events: [],
     observations: [],
     projects: [],
@@ -551,6 +556,13 @@ interface AppContextValue extends PersistedState {
     employeeSnapshot?: Employee
   ) => Promise<InvitationDispatchResult>;
   revokeEmployeeInvitation: (invitationId: string) => Promise<void>;
+  addAdminInvitation: (input: { displayName: string; email: string }) => Promise<{
+    ok: boolean;
+    error?: string;
+    inviteUrl?: string;
+  }>;
+  revokeAdminInvitation: (inviteId: string) => Promise<void>;
+  reactivateAdminInvitation: (inviteId: string) => Promise<void>;
   updateSchedule: (next: ScheduleConfig) => Promise<void>;
   addException: (exc: Omit<IndividualException, 'id'>) => Promise<void>;
   addProject: (proj: Omit<CarpentryProject, 'id'>) => Promise<void>;
@@ -651,6 +663,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const adminInviteParam =
+      params.get('adminInvite') || continueParams?.get('adminInvite') || null;
+    if (adminInviteParam) {
+      try {
+        localStorage.setItem(PENDING_ADMIN_INVITE_KEY, adminInviteParam);
+      } catch {
+        // ignore
+      }
+    }
+
     if (isSignInWithEmailLink(auth, window.location.href)) {
       let email = params.get('email') || continueParams?.get('email') || '';
       if (!email) {
@@ -705,16 +727,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // 1. Check Admin eligibility
-        let isAdminUser = emailLower === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
-        if (!isAdminUser) {
-          try {
-            const adminSnap = await getDoc(doc(db, 'admins', user.uid));
-            isAdminUser = adminSnap.exists();
-          } catch (error) {
-            // If user isn't admin and tries reading /admins/{uid}, firestore.rules allows get on own uid!
-            handleFirestoreError(error, OperationType.GET, `admins/${user.uid}`);
+        // 1. Check Admin / Soporte Técnico eligibility
+        const isBootstrappedAdmin = emailLower === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
+        let isAdminUser = isBootstrappedAdmin;
+        let existingAdminRecord: AdminRecordItem | null = null;
+
+        try {
+          const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+          if (adminSnap.exists()) {
+            existingAdminRecord = adminSnap.data() as AdminRecordItem;
+            isAdminUser = true;
           }
+        } catch (error) {
+          // If user isn't admin and tries reading /admins/{uid}, firestore.rules allows get on own uid!
+          handleFirestoreError(error, OperationType.GET, `admins/${user.uid}`);
         }
 
         // Check intended role vs real permissions
@@ -728,17 +754,93 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             }
           })();
 
+        // If user is not yet in /admins/{uid} and isn't explicitly trying employee login,
+        // check if they have an active admin invitation in /adminInvites
+        if (!isAdminUser && savedIntendedRole !== 'empleado') {
+          try {
+            const adminInvSnap = await getDocs(
+              query(
+                collection(db, 'adminInvites'),
+                where('email', '==', emailLower),
+                limit(10)
+              )
+            );
+            const allAdminInvites = adminInvSnap.docs.map((d) => d.data() as AdminInvitation);
+            const pendingAdminInviteParam = (() => {
+              try {
+                return (
+                  new URLSearchParams(window.location.search).get('adminInvite') ||
+                  localStorage.getItem(PENDING_ADMIN_INVITE_KEY)
+                );
+              } catch {
+                return null;
+              }
+            })();
+
+            const activeAdminInvite =
+              (pendingAdminInviteParam
+                ? allAdminInvites.find(
+                    (i) => i.id === pendingAdminInviteParam && i.status !== 'Revocado'
+                  )
+                : undefined) ||
+              allAdminInvites.find((i) => i.status !== 'Revocado') ||
+              null;
+
+            if (activeAdminInvite) {
+              const newAdminRecord: AdminRecordItem = {
+                uid: user.uid,
+                email: emailLower,
+                displayName: (user.displayName || activeAdminInvite.displayName).slice(0, 120),
+                adminRole: 'admin',
+                adminInviteId: activeAdminInvite.id,
+              };
+              await setDoc(doc(db, 'admins', user.uid), {
+                ...newAdminRecord,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+              await updateDoc(doc(db, 'adminInvites', activeAdminInvite.id), {
+                status: 'Activo',
+                acceptedUid: user.uid,
+                acceptedAtLabel: formatColombiaDateTimeLabel(new Date()),
+                updatedAt: serverTimestamp(),
+              });
+              existingAdminRecord = newAdminRecord;
+              isAdminUser = true;
+            }
+          } catch (error) {
+            handleFirestoreError(error, OperationType.LIST, 'adminInvites');
+          }
+        }
+
         if (isAdminUser && savedIntendedRole !== 'empleado') {
-          // Ensure admin doc exists for bootstrapped admin
+          const resolvedAdminRole: AdminPrivilegeRole = isBootstrappedAdmin
+            ? 'soporte_tecnico'
+            : existingAdminRecord?.adminRole || 'admin';
+
+          // Ensure admin doc exists & Soporte Técnico role stays synced
           try {
             const adminRef = doc(db, 'admins', user.uid);
-            const adminSnap = await getDoc(adminRef);
-            if (!adminSnap.exists()) {
+            if (!existingAdminRecord) {
+              const adminSnap = await getDoc(adminRef);
+              if (adminSnap.exists()) {
+                existingAdminRecord = adminSnap.data() as AdminRecordItem;
+              }
+            }
+            if (!existingAdminRecord) {
               await setDoc(adminRef, {
                 uid: user.uid,
                 email: emailLower,
-                displayName: (user.displayName || 'Admin General').slice(0, 120),
+                displayName: (
+                  user.displayName || (isBootstrappedAdmin ? 'Soporte Técnico' : 'Administrador')
+                ).slice(0, 120),
+                adminRole: resolvedAdminRole,
                 createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+            } else if (isBootstrappedAdmin && existingAdminRecord.adminRole !== 'soporte_tecnico') {
+              await updateDoc(adminRef, {
+                adminRole: 'soporte_tecnico',
                 updatedAt: serverTimestamp(),
               });
             }
@@ -754,7 +856,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               await setDoc(userRef, {
                 uid: user.uid,
                 email: emailLower,
-                displayName: (user.displayName || 'Admin General').slice(0, 120),
+                displayName: (
+                  user.displayName || (isBootstrappedAdmin ? 'Soporte Técnico' : 'Administrador')
+                ).slice(0, 120),
                 role: 'admin',
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
@@ -781,11 +885,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             handleFirestoreError(error, OperationType.WRITE, 'company/config');
           }
 
+          try {
+            localStorage.removeItem(PENDING_ADMIN_INVITE_KEY);
+            if (window.location.search.includes('adminInvite=')) {
+              window.history.replaceState({}, document.title, window.location.pathname);
+            }
+          } catch {
+            // ignore
+          }
+
           setState((prev) => ({
             ...prev,
             session: {
               role: 'admin',
-              displayName: user.displayName || 'Admin General',
+              adminRole: resolvedAdminRole,
+              displayName:
+                user.displayName || (isBootstrappedAdmin ? 'Soporte Técnico' : 'Administrador'),
               email: emailLower,
               uid: user.uid,
             },
@@ -824,6 +939,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 setState((prev) => ({ ...prev, admins: items }));
               },
               (err) => handleFirestoreError(err, OperationType.LIST, 'admins')
+            )
+          );
+
+          unsubs.push(
+            onSnapshot(
+              query(collection(db, 'adminInvites'), limit(50)),
+              (snap) => {
+                const items = snap.docs.map((d) => d.data() as AdminInvitation);
+                setState((prev) => ({ ...prev, adminInvites: items }));
+              },
+              (err) => handleFirestoreError(err, OperationType.LIST, 'adminInvites')
             )
           );
 
@@ -1246,7 +1372,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           session: prev.session
             ? {
                 role: 'admin',
-                displayName: auth.currentUser?.displayName || 'Admin General',
+                adminRole:
+                  prev.session.adminRole ||
+                  (prev.session.email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase()
+                    ? 'soporte_tecnico'
+                    : 'admin'),
+                displayName: auth.currentUser?.displayName || 'Soporte Técnico',
                 email: prev.session.email,
                 uid: prev.session.uid,
                 isAdminPreview: false,
@@ -1260,6 +1391,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         session: {
           role: 'empleado',
+          adminRole: prev.session.adminRole,
           displayName: emp.shortName,
           email: prev.session.email,
           uid: prev.session.uid,
@@ -1433,6 +1565,114 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `invitations/${invitationId}`);
     }
+  };
+
+  const addAdminInvitation: AppContextValue['addAdminInvitation'] = async (input) => {
+    const check = validateNewAdminInput({
+      displayName: input.displayName,
+      email: input.email,
+      bootstrapAdminEmail: BOOTSTRAP_ADMIN_EMAIL,
+      existingInvites: state.adminInvites,
+      existingAdmins: state.admins,
+    });
+    if (!check.ok) {
+      return { ok: false, error: check.error };
+    }
+
+    const inviteId = makeId('admi');
+    const invitedByEmail = (
+      auth.currentUser?.email ||
+      state.session?.email ||
+      BOOTSTRAP_ADMIN_EMAIL
+    )
+      .trim()
+      .toLowerCase();
+    const createdAtLabel = formatColombiaDateTimeLabel(new Date());
+
+    const newAdminInvite: AdminInvitation = {
+      id: inviteId,
+      email: check.emailLower,
+      displayName: check.cleanName,
+      adminRole: 'admin',
+      status: 'Pendiente',
+      invitedByEmail,
+      createdAtLabel,
+    };
+
+    try {
+      await setDoc(doc(db, 'adminInvites', inviteId), {
+        ...newAdminInvite,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, `adminInvites/${inviteId}`);
+    }
+
+    await writeAudit(
+      auth.currentUser?.displayName || invitedByEmail,
+      'Nuevo administrador autorizado',
+      'Configuración',
+      `${check.cleanName} (${check.emailLower}) agregado como Administrador.`
+    );
+
+    return {
+      ok: true,
+      inviteUrl: buildAdminInviteUrl(window.location.origin, inviteId, check.emailLower),
+    };
+  };
+
+  const revokeAdminInvitation = async (inviteId: string) => {
+    const target = state.adminInvites.find((i) => i.id === inviteId);
+    if (!target) return;
+    if (target.email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase()) return;
+
+    try {
+      await updateDoc(doc(db, 'adminInvites', inviteId), {
+        status: 'Revocado',
+        updatedAt: serverTimestamp(),
+      });
+      const adminDoc =
+        (target.acceptedUid && state.admins.find((a) => a.uid === target.acceptedUid)) ||
+        state.admins.find((a) => a.email.toLowerCase() === target.email.toLowerCase());
+      if (
+        adminDoc &&
+        adminDoc.uid !== auth.currentUser?.uid &&
+        adminDoc.email.toLowerCase() !== BOOTSTRAP_ADMIN_EMAIL.toLowerCase()
+      ) {
+        await deleteDoc(doc(db, 'admins', adminDoc.uid));
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `adminInvites/${inviteId}`);
+    }
+
+    await writeAudit(
+      auth.currentUser?.displayName || 'Soporte Técnico',
+      'Acceso de administrador revocado',
+      'Configuración',
+      `${target.displayName} (${target.email}) fue revocado.`
+    );
+  };
+
+  const reactivateAdminInvitation = async (inviteId: string) => {
+    const target = state.adminInvites.find((i) => i.id === inviteId);
+    if (!target) return;
+
+    try {
+      await updateDoc(doc(db, 'adminInvites', inviteId), {
+        status: 'Pendiente',
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `adminInvites/${inviteId}`);
+    }
+
+    await writeAudit(
+      auth.currentUser?.displayName || 'Soporte Técnico',
+      'Autorización de administrador reactivada',
+      'Configuración',
+      `${target.displayName} (${target.email}) puede volver a ingresar como Administrador.`
+    );
   };
 
   const addEmployee: AppContextValue['addEmployee'] = async (input, options) => {
@@ -2550,6 +2790,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setEmployeeVacation,
         sendEmployeeInvitation,
         revokeEmployeeInvitation,
+        addAdminInvitation,
+        revokeAdminInvitation,
+        reactivateAdminInvitation,
         updateSchedule,
         addException,
         addProject,

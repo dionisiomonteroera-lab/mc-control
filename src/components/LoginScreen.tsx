@@ -18,7 +18,14 @@ export function LoginScreen() {
     const params = new URLSearchParams(window.location.search);
     const inviteEmail = params.get('email');
     const inviteId = params.get('invite');
-    if (inviteEmail || inviteId) {
+    const adminInviteId = params.get('adminInvite');
+    if (adminInviteId) {
+      setRole('admin');
+      if (inviteEmail) {
+        setEmail(inviteEmail);
+        setInvitedEmailHint(inviteEmail);
+      }
+    } else if (inviteEmail || inviteId) {
       setRole('empleado');
       if (inviteEmail) {
         setEmail(inviteEmail);
@@ -32,9 +39,7 @@ export function LoginScreen() {
     setLocalError('');
     setInfoMessage('');
     clearAuthError();
-    if (nextRole === 'admin' && !email) {
-      setEmail(BOOTSTRAP_ADMIN_EMAIL);
-    } else if (nextRole === 'empleado' && email === BOOTSTRAP_ADMIN_EMAIL) {
+    if (nextRole === 'empleado' && email === BOOTSTRAP_ADMIN_EMAIL) {
       setEmail(invitedEmailHint || '');
     }
   };
@@ -91,10 +96,12 @@ export function LoginScreen() {
             </span>
             <div className="text-body-sm text-light-on-surface">
               <p className="font-body text-label-md text-light-primary">
-                Invitación de acceso detectada
+                {role === 'admin'
+                  ? 'Autorización de administrador detectada'
+                  : 'Invitación de acceso detectada'}
               </p>
               <p className="text-light-on-surface-variant mt-0.5">
-                Inicia sesión con el correo <span className="font-mono">{invitedEmailHint}</span> para activar tu expediente de empleado.
+                Inicia sesión con el correo <span className="font-mono">{invitedEmailHint}</span> para activar tu acceso{role === 'admin' ? ' administrativo' : ' de empleado'}.
               </p>
             </div>
           </div>
@@ -145,7 +152,7 @@ export function LoginScreen() {
             </span>
             <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
               {role === 'admin'
-                ? `Acceso restringido al correo administrador autorizado (${BOOTSTRAP_ADMIN_EMAIL}).`
+                ? 'Acceso exclusivo para Soporte Técnico y administradores autorizados.'
                 : 'Solo pueden ingresar empleados registrados por el administrador que hayan recibido su invitación por correo.'}
             </p>
           </div>

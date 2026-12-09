@@ -59,10 +59,28 @@ service cloud.firestore {
     // ====================
     function isValidAdminRecord(data, uid) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'adminRole', 'adminInviteId', 'createdAt', 'updatedAt'])
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == uid
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('adminRole' in data) || data.adminRole in ['soporte_tecnico', 'admin'])
+        && (!('adminInviteId' in data) || (data.adminInviteId is string && data.adminInviteId.size() >= 1 && data.adminInviteId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminInvitation(data, inviteId) {
+      return data.keys().hasAll(['id', 'email', 'displayName', 'adminRole', 'status', 'invitedByEmail', 'createdAtLabel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'email', 'displayName', 'adminRole', 'status', 'invitedByEmail', 'createdAtLabel', 'acceptedUid', 'acceptedAtLabel', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == inviteId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160 && data.email == data.email.lower()
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.adminRole in ['soporte_tecnico', 'admin']
+        && data.status in ['Pendiente', 'Activo', 'Revocado']
+        && data.invitedByEmail is string && data.invitedByEmail.size() >= 3 && data.invitedByEmail.size() <= 160
+        && data.createdAtLabel is string && data.createdAtLabel.size() >= 1 && data.createdAtLabel.size() <= 80
+        && (!('acceptedUid' in data) || (data.acceptedUid is string && data.acceptedUid.size() <= 128))
+        && (!('acceptedAtLabel' in data) || (data.acceptedAtLabel is string && data.acceptedAtLabel.size() <= 80))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -298,7 +316,7 @@ service cloud.firestore {
     // Collection Rules
     // ====================
 
-    // 1. Admins
+    // 1. Admins & Soporte Técnico
     match /admins/{uid} {
       allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
@@ -307,15 +325,61 @@ service cloud.firestore {
         && isValidAdminRecord(incoming(), uid)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && isAdmin();
+        && (
+          isAdmin()
+          || (
+            isOwner(uid)
+            && incoming().email == userEmailLower()
+            && incoming().adminRole == 'admin'
+            && 'adminInviteId' in incoming()
+            && exists(/databases/$(database)/documents/adminInvites/$(incoming().adminInviteId))
+            && get(/databases/$(database)/documents/adminInvites/$(incoming().adminInviteId)).data.email == userEmailLower()
+            && get(/databases/$(database)/documents/adminInvites/$(incoming().adminInviteId)).data.status != 'Revocado'
+          )
+        );
       allow update: if isValidId(uid)
         && isVerifiedUser()
         && isValidAdminRecord(incoming(), uid)
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && isAdmin()
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
-      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+        && (!('adminRole' in incoming()) || existing().email != 'dionisiomonteroera@gmail.com' || incoming().adminRole == 'soporte_tecnico')
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'adminRole', 'updatedAt']);
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid && existing().email != 'dionisiomonteroera@gmail.com';
+    }
+
+    // 1b. Admin Invitations / Authorizations
+    match /adminInvites/{inviteId} {
+      allow get: if isValidId(inviteId)
+        && isVerifiedUser()
+        && (isAdmin() || existing().email == userEmailLower());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().email == userEmailLower());
+      allow create: if isValidId(inviteId)
+        && isVerifiedUser()
+        && isValidAdminInvitation(incoming(), inviteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().email != 'dionisiomonteroera@gmail.com'
+        && isAdmin();
+      allow update: if isValidId(inviteId)
+        && isVerifiedUser()
+        && isValidAdminInvitation(incoming(), inviteId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'status', 'adminRole', 'acceptedUid', 'acceptedAtLabel', 'updatedAt']))
+          || (
+            existing().email == userEmailLower()
+            && existing().status != 'Revocado'
+            && incoming().status == 'Activo'
+            && incoming().email == existing().email
+            && incoming().adminRole == existing().adminRole
+            && incoming().acceptedUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedUid', 'acceptedAtLabel', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(inviteId) && isAdmin();
     }
 
     // 2. Users (PII Isolated, zero self-escalation)

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { formatColombiaTime, useAppStore } from '../../store/appStore';
 import { AdminSection } from '../../types';
 import { BrandLogo } from '../BrandLogo';
+import { resolveAdminRoleLabel } from '../../utils/adminManagement';
 
 interface AdminLayoutProps {
   activeSection: AdminSection;
@@ -40,7 +41,8 @@ export function AdminLayout({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [clockLabel, setClockLabel] = useState(() => formatColombiaTime(new Date()));
 
-  const adminName = session?.displayName || 'Admin General';
+  const adminRoleLabel = resolveAdminRoleLabel(session?.adminRole, session?.email);
+  const adminName = session?.displayName || adminRoleLabel;
   const adminEmail = session?.email || '';
   const adminInitials =
     adminName
@@ -48,7 +50,7 @@ export function AdminLayout({
       .filter(Boolean)
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase() || '')
-      .join('') || 'AG';
+      .join('') || 'ST';
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -195,8 +197,17 @@ export function AdminLayout({
               <span className="w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary flex items-center justify-center font-body text-label-md">
                 {adminInitials}
               </span>
-              <span className="hidden sm:inline font-body text-label-md text-light-on-surface pr-1 whitespace-nowrap">
+              <span className="hidden sm:inline font-body text-label-md text-light-on-surface whitespace-nowrap">
                 {adminName}
+              </span>
+              <span
+                className={`hidden md:inline-flex px-2 py-0.5 rounded-full font-body text-label-sm whitespace-nowrap ${
+                  session?.adminRole === 'soporte_tecnico'
+                    ? 'bg-light-secondary-container text-light-on-secondary-container'
+                    : 'bg-light-surface-variant text-light-on-surface-variant'
+                }`}
+              >
+                {adminRoleLabel}
               </span>
             </button>
 
@@ -209,10 +220,15 @@ export function AdminLayout({
                 <div className="absolute right-0 top-full mt-2 w-64 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg z-30 py-1">
                   {adminEmail && (
                     <div className="px-4 py-2 border-b border-light-outline-variant">
-                      <p className="font-body text-label-md text-light-on-surface truncate">
-                        {adminName}
-                      </p>
-                      <p className="font-mono text-mono-sm text-light-on-surface-variant truncate">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-body text-label-md text-light-on-surface truncate">
+                          {adminName}
+                        </p>
+                        <span className="px-1.5 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm shrink-0">
+                          {adminRoleLabel}
+                        </span>
+                      </div>
+                      <p className="font-mono text-mono-sm text-light-on-surface-variant truncate mt-0.5">
                         {adminEmail}
                       </p>
                     </div>

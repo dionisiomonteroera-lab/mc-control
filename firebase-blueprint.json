@@ -8,10 +8,31 @@
         "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "adminRole": { "type": "string", "enum": ["soporte_tecnico", "admin"] },
+        "adminInviteId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "AdminInvitation": {
+      "title": "AdminInvitation",
+      "description": "Autorización e invitación de nuevos administradores del sistema creada desde Configuración.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "adminRole": { "type": "string", "enum": ["soporte_tecnico", "admin"] },
+        "status": { "type": "string", "enum": ["Pendiente", "Activo", "Revocado"] },
+        "invitedByEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "createdAtLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "acceptedUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "acceptedAtLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "displayName", "adminRole", "status", "invitedByEmail", "createdAtLabel", "createdAt", "updatedAt"]
     },
     "UserAccount": {
       "title": "UserAccount",
@@ -233,7 +254,11 @@
   "firestore": {
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
-      "description": "Lista de administradores autorizados."
+      "description": "Lista de administradores autorizados y soporte técnico."
+    },
+    "/adminInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/AdminInvitation" },
+      "description": "Invitaciones y autorizaciones para nuevos administradores agregados desde Configuración."
     },
     "/users/{uid}": {
       "schema": { "$ref": "#/entities/UserAccount" },

@@ -244,8 +244,31 @@ export type AdminSection =
 
 export type EmployeeBottomTab = 'marcacion' | 'historial' | 'horario' | 'informes' | 'comprobantes';
 
+export type AdminPrivilegeRole = 'soporte_tecnico' | 'admin';
+
+export interface AdminRecordItem {
+  uid: string;
+  email: string;
+  displayName: string;
+  adminRole?: AdminPrivilegeRole;
+  adminInviteId?: string;
+}
+
+export interface AdminInvitation {
+  id: string;
+  email: string;
+  displayName: string;
+  adminRole: AdminPrivilegeRole;
+  status: 'Pendiente' | 'Activo' | 'Revocado';
+  invitedByEmail: string;
+  createdAtLabel: string;
+  acceptedUid?: string;
+  acceptedAtLabel?: string;
+}
+
 export interface SessionUser {
   role: UserRole;
+  adminRole?: AdminPrivilegeRole;
   displayName: string;
   email: string;
   uid: string;
