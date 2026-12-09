@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { format24hTo12h, useAppStore } from '../../store/appStore';
 import { EmployeeBottomTab } from '../../types';
 import { BrandLogo } from '../BrandLogo';
+import { PWAInstallButton } from '../PWAInstallModal';
 import { sortAttendanceEventsDesc } from '../../utils/attendanceState';
 import { EmployeePunchView } from './EmployeePunchView';
 import { EmployeeReportsView } from './EmployeeReportsView';
@@ -58,10 +59,11 @@ export function EmployeeApp() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <PWAInstallButton variant="compact" />
             <span
               role="status"
-              className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant shrink-0"
+              className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant shrink-0"
             >
               <span className="inline-block w-2 h-2 rounded-full bg-success" aria-hidden="true" />
               <span className="font-body text-label-md">En línea</span>

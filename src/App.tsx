@@ -16,6 +16,7 @@ import {
   SettingsView,
 } from './components/admin/SecondaryAdminViews';
 import { EmployeeApp } from './components/employee/EmployeeApp';
+import { OfflineIndicator } from './components/PWAInstallModal';
 import { AppProvider, useAppStore } from './store/appStore';
 import { AdminSection } from './types';
 
@@ -181,6 +182,7 @@ export default function App() {
     <ErrorBoundary>
       <AppProvider>
         <MainRouter />
+        <OfflineIndicator />
       </AppProvider>
     </ErrorBoundary>
   );

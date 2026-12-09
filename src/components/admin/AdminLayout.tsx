@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { formatColombiaTime, useAppStore } from '../../store/appStore';
 import { AdminSection } from '../../types';
 import { BrandLogo } from '../BrandLogo';
+import { PWAInstallButton } from '../PWAInstallModal';
 import { resolveAdminRoleLabel } from '../../utils/adminManagement';
 
 interface AdminLayoutProps {
@@ -139,6 +140,9 @@ export function AdminLayout({
             </button>
           );
         })}
+        <div className="pt-gutter-xs">
+          <PWAInstallButton variant="sidebar" label="Instalar aplicación" />
+        </div>
       </div>
     </>
   );

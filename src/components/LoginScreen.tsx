@@ -3,6 +3,7 @@ import { BOOTSTRAP_ADMIN_EMAIL } from '../firebase';
 import { useAppStore } from '../store/appStore';
 import { UserRole } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallModal';
 
 export function LoginScreen() {
   const { signInWithGoogle, sendMagicEmailLink, authError, clearAuthError } = useAppStore();
@@ -236,6 +237,10 @@ export function LoginScreen() {
             </p>
           )}
         </article>
+
+        <div className="flex flex-col gap-gutter-sm">
+          <PWAInstallButton variant="outline" label="Instalar aplicación (PC / Android / iPhone)" />
+        </div>
 
         <footer className="text-center flex flex-col gap-1">
           <p className="font-body text-body-sm text-light-on-surface-variant">
