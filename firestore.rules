@@ -132,7 +132,8 @@ service cloud.firestore {
           'emergencyContact', 'roleTitle', 'department', 'hireDate', 'remunerationType',
           'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
           'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
-          'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
+          'hoursTodayMinutes', 'shiftStartedAtMs', 'shiftDateKey',
+          'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
           'breakEndsAtMs', 'preBreakStatus', 'vacationDays', 'vacationStartDate',
           'vacationEndDate', 'inviteStatus',
           'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents',
@@ -166,6 +167,8 @@ service cloud.firestore {
         && data.projectLabel is string && data.projectLabel.size() <= 140
         && data.lastEventTime is string && data.lastEventTime.size() <= 40
         && data.hoursTodayMinutes is number && data.hoursTodayMinutes >= 0 && data.hoursTodayMinutes <= 1440
+        && (!('shiftStartedAtMs' in data) || (data.shiftStartedAtMs is number && data.shiftStartedAtMs >= 0))
+        && (!('shiftDateKey' in data) || (data.shiftDateKey is string && data.shiftDateKey.size() <= 20))
         && data.breaksTakenToday is number && data.breaksTakenToday >= 0 && data.breaksTakenToday <= 10
         && data.inBreak is bool
         && (!('breakStartedAtMs' in data) || (data.breakStartedAtMs is number && data.breakStartedAtMs >= 0))
@@ -194,6 +197,9 @@ service cloud.firestore {
         && incomingData.lastEventTime is string && incomingData.lastEventTime.size() <= 40
         && incomingData.sessionLabel is string && incomingData.sessionLabel.size() <= 140
         && incomingData.inBreak is bool
+        && incomingData.hoursTodayMinutes is number && incomingData.hoursTodayMinutes >= 0 && incomingData.hoursTodayMinutes <= 1440
+        && (!('shiftStartedAtMs' in incomingData) || (incomingData.shiftStartedAtMs is number && incomingData.shiftStartedAtMs >= 0))
+        && (!('shiftDateKey' in incomingData) || (incomingData.shiftDateKey is string && incomingData.shiftDateKey.size() <= 20))
         && incomingData.breaksTakenToday is number && incomingData.breaksTakenToday >= 0 && incomingData.breaksTakenToday <= 10
         && (!('breakStartedAtMs' in incomingData) || (incomingData.breakStartedAtMs is number && incomingData.breakStartedAtMs >= 0))
         && (!('breakEndsAtMs' in incomingData) || (incomingData.breakEndsAtMs is number && incomingData.breakEndsAtMs >= 0))
@@ -201,6 +207,7 @@ service cloud.firestore {
         && (!('authUid' in incomingData) || incomingData.authUid == existingData.authUid || incomingData.authUid == request.auth.uid)
         && incomingData.diff(existingData).affectedKeys().hasOnly([
           'attendanceStatus', 'methodLabel', 'projectLabel', 'lastEventTime',
+          'hoursTodayMinutes', 'shiftStartedAtMs', 'shiftDateKey',
           'inBreak', 'breaksTakenToday', 'breakStartedAtMs', 'breakEndsAtMs',
           'preBreakStatus', 'sessionLabel', 'authUid', 'updatedAt'
         ]);
@@ -482,7 +489,8 @@ service cloud.firestore {
               'emergencyContact', 'roleTitle', 'department', 'hireDate', 'remunerationType',
               'contractType', 'salaryCop', 'assignedSchedule', 'status', 'attendanceStatus',
               'sessionLabel', 'methodLabel', 'projectLabel', 'lastEventTime',
-              'hoursTodayMinutes', 'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
+              'hoursTodayMinutes', 'shiftStartedAtMs', 'shiftDateKey',
+              'breaksTakenToday', 'inBreak', 'breakStartedAtMs',
               'breakEndsAtMs', 'preBreakStatus', 'vacationDays', 'vacationStartDate',
               'vacationEndDate', 'inviteStatus',
               'invitedAt', 'authUid', 'contracts', 'salaryHistory', 'documents', 'updatedAt'

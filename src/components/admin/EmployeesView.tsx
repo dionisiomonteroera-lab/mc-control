@@ -15,6 +15,12 @@ import {
   CURRENT_WEEK_ISO,
 } from '../../utils/weekReports';
 import { pickNextSelectedEmployeeId } from '../../utils/employeeActions';
+import {
+  calculateLiveWorkedSeconds,
+  findOpenShiftStartMs,
+  formatElapsedClock,
+  getColombiaDateKey,
+} from '../../utils/attendanceState';
 import { EmployeeFormModal } from './EmployeeFormModal';
 
 function addDaysToIsoDate(isoDate: string, deltaDays: number): string {
@@ -763,7 +769,17 @@ export function EmployeesView({ selectedEmployeeId, onSelectEmployee }: Employee
                     Registros de asistencia recientes
                   </h3>
                   <span className="font-mono text-mono-sm text-light-primary tabular-nums">
-                    Hoy: {formatMinutesAsHours(selected.hoursTodayMinutes)}
+                    {(() => {
+                      const live = calculateLiveWorkedSeconds(
+                        selected,
+                        Date.now(),
+                        getColombiaDateKey(new Date()),
+                        findOpenShiftStartMs(events, selected.id)
+                      );
+                      return live.isRunning
+                        ? `Hoy (en curso): ${formatElapsedClock(live.totalSeconds)}`
+                        : `Hoy: ${formatMinutesAsHours(live.completedMinutes)}`;
+                    })()}
                   </span>
                 </div>
                 {empEvents.length > 0 ? (

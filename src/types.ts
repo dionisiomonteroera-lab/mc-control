@@ -84,6 +84,8 @@ export interface Employee {
   projectLabel: string;
   lastEventTime: string;
   hoursTodayMinutes: number;
+  shiftStartedAtMs?: number;
+  shiftDateKey?: string;
   breaksTakenToday: number;
   inBreak: boolean;
   breakStartedAtMs?: number;

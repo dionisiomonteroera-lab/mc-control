@@ -7,6 +7,10 @@ export interface EmployeeAttendancePatchFields {
   methodLabel?: string;
   projectLabel?: string;
   lastEventTime: string;
+  hoursTodayMinutes?: number;
+  shiftStartedAtMs?: number;
+  shiftDateKey?: string;
+  clearShiftStart?: boolean;
   inBreak: boolean;
   breaksTakenToday?: number;
   breakStartedAtMs?: number;
@@ -14,6 +18,89 @@ export interface EmployeeAttendancePatchFields {
   preBreakStatus?: 'En turno' | 'Exterior';
   sessionLabel: string;
   clearBreakFields?: boolean;
+}
+
+export function getColombiaDateKey(date: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // Fallback below
+  }
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatColombiaDayHeader(date: Date = new Date()): string {
+  const weekdays = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  try {
+    const dateKey = getColombiaDateKey(date);
+    const [yStr, mStr, dStr] = dateKey.split('-');
+    const y = Number(yStr);
+    const m = Number(mStr);
+    const d = Number(dStr);
+    if (y && m && d) {
+      const utcMidday = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+      const wd = weekdays[utcMidday.getUTCDay()] || '';
+      const mon = months[m - 1] || '';
+      return `${wd} ${d} ${mon} ${y}`;
+    }
+  } catch {
+    // Fallback below
+  }
+  return `${weekdays[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+export function formatDurationHhMm(totalMinutes: number): string {
+  const safe = Math.max(0, Math.floor(totalMinutes));
+  const h = Math.floor(safe / 60)
+    .toString()
+    .padStart(2, '0');
+  const m = (safe % 60).toString().padStart(2, '0');
+  return `${h}h ${m}m`;
+}
+
+export function formatElapsedClock(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(clamped / 3600)
+    .toString()
+    .padStart(2, '0');
+  const m = Math.floor((clamped % 3600) / 60)
+    .toString()
+    .padStart(2, '0');
+  const s = (clamped % 60).toString().padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+export function resolveBaseMinutesForDate(
+  employee: Pick<Employee, 'hoursTodayMinutes' | 'shiftDateKey'>,
+  dateKey: string
+): number {
+  if (employee.shiftDateKey && employee.shiftDateKey !== dateKey) {
+    return 0;
+  }
+  return Math.min(1440, Math.max(0, Math.round(Number(employee.hoursTodayMinutes) || 0)));
+}
+
+export function calculateElapsedShiftMinutes(
+  startMs: number | undefined,
+  endMs: number
+): number {
+  if (typeof startMs !== 'number' || !Number.isFinite(startMs) || startMs <= 0 || endMs <= startMs) {
+    return 0;
+  }
+  return Math.min(1440, Math.max(1, Math.round((endMs - startMs) / 60000)));
 }
 
 export function isEmployeeShiftOpen(attendanceStatus: AttendanceStatus): boolean {
@@ -24,7 +111,9 @@ export function isEmployeeShiftOpen(attendanceStatus: AttendanceStatus): boolean
   );
 }
 
-export function getShiftSessionSummary(employee: Pick<Employee, 'attendanceStatus' | 'lastEventTime'>): string {
+export function getShiftSessionSummary(
+  employee: Pick<Employee, 'attendanceStatus' | 'lastEventTime'>
+): string {
   if (isEmployeeShiftOpen(employee.attendanceStatus)) {
     if (employee.attendanceStatus === 'Exterior') return '#2 • PIN Ext.';
     if (employee.attendanceStatus === 'Pausa activa') return '#2 • Pausa activa';
@@ -38,13 +127,37 @@ export function buildQrPunchPayload(params: {
   action: PunchAction;
   timeLabel: string;
   eventId: string;
+  nowMs?: number;
+  dateKey?: string;
+  fallbackStartMs?: number;
 }): {
   event: AttendanceEvent;
   employeePatch: EmployeeAttendancePatchFields;
 } {
-  const { employee, action, timeLabel, eventId } = params;
+  const {
+    employee,
+    action,
+    timeLabel,
+    eventId,
+    nowMs = Date.now(),
+    dateKey = getColombiaDateKey(new Date(nowMs)),
+    fallbackStartMs,
+  } = params;
   const isEntry = action === 'ENTRADA';
   const emailLower = (employee.emailLower || employee.email).toLowerCase();
+  const baseMinutes = resolveBaseMinutesForDate(employee, dateKey);
+
+  let nextHoursMinutes = baseMinutes;
+  let sessionMinutes = 0;
+
+  if (!isEntry) {
+    const startMs =
+      typeof employee.shiftStartedAtMs === 'number' && employee.shiftStartedAtMs > 0
+        ? employee.shiftStartedAtMs
+        : fallbackStartMs;
+    sessionMinutes = calculateElapsedShiftMinutes(startMs, nowMs);
+    nextHoursMinutes = Math.min(1440, baseMinutes + sessionMinutes);
+  }
 
   const event: AttendanceEvent = {
     id: eventId,
@@ -53,7 +166,12 @@ export function buildQrPunchPayload(params: {
     employeeName: (employee.shortName || employee.fullName || 'Empleado').slice(0, 120),
     type: isEntry ? 'ENTRADA_QR' : 'SALIDA_QR',
     title: isEntry ? 'Entrada QR • Sesión abierta' : 'Salida QR • Sesión cerrada',
-    subtitle: isEntry ? 'Taller Principal • Validada por QR' : `Cerrada • ${timeLabel}`,
+    subtitle: (isEntry
+      ? 'Taller Principal • Validada por QR • Cronómetro iniciado'
+      : sessionMinutes > 0
+      ? `Cerrada • ${timeLabel} • Duración: ${formatDurationHhMm(sessionMinutes)}`
+      : `Cerrada • ${timeLabel}`
+    ).slice(0, 200),
     timeLabel: timeLabel.slice(0, 40),
     dateLabel: 'Hoy',
     project: (employee.projectLabel || 'Taller Principal').slice(0, 140),
@@ -64,6 +182,9 @@ export function buildQrPunchPayload(params: {
     attendanceStatus: isEntry ? 'En turno' : 'Fuera de turno',
     methodLabel: 'QR Taller Principal',
     lastEventTime: timeLabel.slice(0, 40),
+    hoursTodayMinutes: nextHoursMinutes,
+    shiftDateKey: dateKey,
+    ...(isEntry ? { shiftStartedAtMs: nowMs } : { clearShiftStart: true }),
     inBreak: false,
     clearBreakFields: true,
     sessionLabel: (isEntry
@@ -84,18 +205,46 @@ export function buildExternalPunchPayload(params: {
   timeLabel: string;
   eventId: string;
   obsId: string;
+  nowMs?: number;
+  dateKey?: string;
+  fallbackStartMs?: number;
 }): {
   event: AttendanceEvent;
   observation: DailyObservation;
   employeePatch: EmployeeAttendancePatchFields;
 } {
-  const { employee, action, project, location, observation, timeLabel, eventId, obsId } = params;
+  const {
+    employee,
+    action,
+    project,
+    location,
+    observation,
+    timeLabel,
+    eventId,
+    obsId,
+    nowMs = Date.now(),
+    dateKey = getColombiaDateKey(new Date(nowMs)),
+    fallbackStartMs,
+  } = params;
   const isEntry = action === 'ENTRADA';
   const emailLower = (employee.emailLower || employee.email).toLowerCase();
   const safeName = (employee.shortName || employee.fullName || 'Empleado').slice(0, 120);
   const safeProject = project.trim().slice(0, 140) || 'Obra exterior';
   const safeLocation = location.trim().slice(0, 160) || 'Exterior';
   const safeObs = observation.trim().slice(0, 400);
+
+  const baseMinutes = resolveBaseMinutesForDate(employee, dateKey);
+  let nextHoursMinutes = baseMinutes;
+  let sessionMinutes = 0;
+
+  if (!isEntry) {
+    const startMs =
+      typeof employee.shiftStartedAtMs === 'number' && employee.shiftStartedAtMs > 0
+        ? employee.shiftStartedAtMs
+        : fallbackStartMs;
+    sessionMinutes = calculateElapsedShiftMinutes(startMs, nowMs);
+    nextHoursMinutes = Math.min(1440, baseMinutes + sessionMinutes);
+  }
 
   const event: AttendanceEvent = {
     id: eventId,
@@ -104,7 +253,12 @@ export function buildExternalPunchPayload(params: {
     employeeName: safeName,
     type: isEntry ? 'ENTRADA_EXTERIOR' : 'SALIDA_EXTERIOR',
     title: isEntry ? 'Entrada exterior (PIN)' : 'Salida exterior (PIN)',
-    subtitle: `${safeProject} • ${safeLocation}`.slice(0, 200),
+    subtitle: (isEntry
+      ? `${safeProject} • ${safeLocation} • Cronómetro iniciado`
+      : sessionMinutes > 0
+      ? `${safeProject} • ${safeLocation} • Duración: ${formatDurationHhMm(sessionMinutes)}`
+      : `${safeProject} • ${safeLocation}`
+    ).slice(0, 200),
     timeLabel: timeLabel.slice(0, 40),
     dateLabel: 'Hoy',
     project: safeProject,
@@ -129,6 +283,9 @@ export function buildExternalPunchPayload(params: {
     methodLabel: `PIN • ${safeProject}`.slice(0, 140),
     projectLabel: safeLocation.slice(0, 140),
     lastEventTime: timeLabel.slice(0, 40),
+    hoursTodayMinutes: nextHoursMinutes,
+    shiftDateKey: dateKey,
+    ...(isEntry ? { shiftStartedAtMs: nowMs } : { clearShiftStart: true }),
     inBreak: false,
     clearBreakFields: true,
     sessionLabel: (isEntry
@@ -246,6 +403,73 @@ function extractEventTimestampScore(ev: AttendanceEvent): number {
 
 export function sortAttendanceEventsDesc(events: AttendanceEvent[]): AttendanceEvent[] {
   return [...events].sort((a, b) => extractEventTimestampScore(b) - extractEventTimestampScore(a));
+}
+
+export function findOpenShiftStartMs(
+  events: AttendanceEvent[],
+  employeeId: string
+): number | undefined {
+  const empEvents = sortAttendanceEventsDesc(
+    events.filter((e) => e.employeeId === employeeId)
+  );
+  const latestBoundary = empEvents.find(
+    (e) =>
+      e.type === 'ENTRADA_QR' ||
+      e.type === 'ENTRADA_EXTERIOR' ||
+      e.type === 'SALIDA_QR' ||
+      e.type === 'SALIDA_EXTERIOR'
+  );
+  if (!latestBoundary) return undefined;
+  if (latestBoundary.type === 'ENTRADA_QR' || latestBoundary.type === 'ENTRADA_EXTERIOR') {
+    const score = extractEventTimestampScore(latestBoundary);
+    return score > 0 ? score : undefined;
+  }
+  return undefined;
+}
+
+export function calculateLiveWorkedSeconds(
+  employee: Pick<
+    Employee,
+    'attendanceStatus' | 'hoursTodayMinutes' | 'shiftStartedAtMs' | 'shiftDateKey'
+  >,
+  nowMs: number,
+  todayDateKey: string,
+  fallbackStartMs?: number
+): {
+  totalSeconds: number;
+  activeSessionSeconds: number;
+  completedMinutes: number;
+  isRunning: boolean;
+  startMs?: number;
+} {
+  const completedMinutes = resolveBaseMinutesForDate(employee, todayDateKey);
+  const isRunning = isEmployeeShiftOpen(employee.attendanceStatus);
+  if (!isRunning) {
+    return {
+      totalSeconds: completedMinutes * 60,
+      activeSessionSeconds: 0,
+      completedMinutes,
+      isRunning: false,
+    };
+  }
+
+  const effectiveStartMs =
+    typeof employee.shiftStartedAtMs === 'number' && employee.shiftStartedAtMs > 0
+      ? employee.shiftStartedAtMs
+      : fallbackStartMs;
+
+  const activeSessionSeconds =
+    typeof effectiveStartMs === 'number' && effectiveStartMs > 0 && nowMs > effectiveStartMs
+      ? Math.floor((nowMs - effectiveStartMs) / 1000)
+      : 0;
+
+  return {
+    totalSeconds: completedMinutes * 60 + activeSessionSeconds,
+    activeSessionSeconds,
+    completedMinutes,
+    isRunning: true,
+    startMs: effectiveStartMs,
+  };
 }
 
 export function extractReadableErrorMessage(err: unknown, fallback: string): string {

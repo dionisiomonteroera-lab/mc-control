@@ -8,6 +8,13 @@ import {
   RECENT_WEEK_PRESETS,
   shiftIsoWeek,
 } from '../../utils/weekReports';
+import {
+  calculateLiveWorkedSeconds,
+  findOpenShiftStartMs,
+  formatElapsedClock,
+  getColombiaDateKey,
+  isEmployeeShiftOpen,
+} from '../../utils/attendanceState';
 
 interface EmployeeReportsViewProps {
   employee: Employee;
@@ -22,12 +29,26 @@ export function EmployeeReportsView({
   const [tab, setTab] = useState<'semana' | 'historial' | 'pagos'>(initialTab);
   const [selectedWeek, setSelectedWeek] = useState<string>(CURRENT_WEEK_ISO);
   const [slipWeekIso, setSlipWeekIso] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
 
+  useEffect(() => {
+    if (tab !== 'historial' || !isEmployeeShiftOpen(employee.attendanceStatus)) return;
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [tab, employee.attendanceStatus]);
+
   const empEvents = events.filter((e) => e.employeeId === employee.id);
+  const todayDateKey = getColombiaDateKey(new Date(nowMs));
+  const liveWorked = calculateLiveWorkedSeconds(
+    employee,
+    nowMs,
+    todayDateKey,
+    findOpenShiftStartMs(events, employee.id)
+  );
   const weeklyReport = buildEmployeeWeeklyReport(selectedWeek, employee, overtimeRequests);
   const hasPresetMatch = RECENT_WEEK_PRESETS.some((p) => p.iso === selectedWeek);
 
@@ -287,7 +308,9 @@ export function EmployeeReportsView({
                 </p>
               </div>
               <span className="font-mono text-mono-sm text-light-primary tabular-nums shrink-0">
-                {formatMinutesAsHours(employee.hoursTodayMinutes)}
+                {liveWorked.isRunning
+                  ? `${formatElapsedClock(liveWorked.totalSeconds)} (en curso)`
+                  : formatMinutesAsHours(liveWorked.completedMinutes)}
               </span>
             </div>
             <div className="p-gutter-md flex items-center justify-between gap-gutter-sm">

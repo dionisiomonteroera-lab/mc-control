@@ -78,6 +78,8 @@ import {
   buildExternalPunchPayload,
   buildQrPunchPayload,
   EmployeeAttendancePatchFields,
+  findOpenShiftStartMs,
+  getColombiaDateKey,
 } from '../utils/attendanceState';
 import {
   chunkItems,
@@ -2391,6 +2393,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
     if (patch.methodLabel !== undefined) payload.methodLabel = patch.methodLabel;
     if (patch.projectLabel !== undefined) payload.projectLabel = patch.projectLabel;
+    if (patch.hoursTodayMinutes !== undefined) payload.hoursTodayMinutes = patch.hoursTodayMinutes;
+    if (patch.shiftStartedAtMs !== undefined) payload.shiftStartedAtMs = patch.shiftStartedAtMs;
+    if (patch.shiftDateKey !== undefined) payload.shiftDateKey = patch.shiftDateKey;
+    if (patch.clearShiftStart && emp.shiftStartedAtMs !== undefined) {
+      payload.shiftStartedAtMs = deleteField();
+    }
     if (patch.breaksTakenToday !== undefined) payload.breaksTakenToday = patch.breaksTakenToday;
     if (patch.breakStartedAtMs !== undefined) payload.breakStartedAtMs = patch.breakStartedAtMs;
     if (patch.breakEndsAtMs !== undefined) payload.breakEndsAtMs = patch.breakEndsAtMs;
@@ -2424,14 +2432,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
-    const timeLabel = formatColombiaTime(new Date());
+    const now = new Date();
+    const nowMs = now.getTime();
+    const dateKey = getColombiaDateKey(now);
+    const timeLabel = formatColombiaTime(now);
     const isEntry = action === 'ENTRADA';
+    const fallbackStartMs = isEntry ? undefined : findOpenShiftStartMs(state.events, employeeId);
     const eventId = makeId('ev');
     const { event: newEvent, employeePatch } = buildQrPunchPayload({
       employee: emp,
       action,
       timeLabel,
       eventId,
+      nowMs,
+      dateKey,
+      fallbackStartMs,
     });
 
     try {
@@ -2481,8 +2496,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, error: 'El PIN personal debe tener al menos 4 dígitos.' };
     }
 
-    const timeLabel = formatColombiaTime(new Date());
+    const now = new Date();
+    const nowMs = now.getTime();
+    const dateKey = getColombiaDateKey(now);
+    const timeLabel = formatColombiaTime(now);
     const isEntry = action === 'ENTRADA';
+    const fallbackStartMs = isEntry ? undefined : findOpenShiftStartMs(state.events, employeeId);
     const eventId = makeId('ev');
     const obsId = makeId('obs');
     const {
@@ -2498,6 +2517,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timeLabel,
       eventId,
       obsId,
+      nowMs,
+      dateKey,
+      fallbackStartMs,
     });
 
     try {

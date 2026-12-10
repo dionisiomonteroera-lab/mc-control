@@ -8,7 +8,12 @@ import {
 } from '../../store/appStore';
 import { Employee } from '../../types';
 import {
+  calculateLiveWorkedSeconds,
   extractReadableErrorMessage,
+  findOpenShiftStartMs,
+  formatColombiaDayHeader,
+  formatElapsedClock,
+  getColombiaDateKey,
   getShiftSessionSummary,
   isEmployeeShiftOpen,
   sortAttendanceEventsDesc,
@@ -53,11 +58,22 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
     return () => clearInterval(id);
   }, []);
 
+  const nowMs = now.getTime();
   const clockLabel = formatColombiaTime(now);
+  const dayHeaderLabel = formatColombiaDayHeader(now);
+  const todayDateKey = getColombiaDateKey(now);
   const breakState = getBreakWindowState(now, schedule, employee);
 
   const isShiftOpen = isEmployeeShiftOpen(employee.attendanceStatus);
   const sessionSummary = getShiftSessionSummary(employee);
+  const fallbackStartMs = findOpenShiftStartMs(events, employee.id);
+  const liveWorked = calculateLiveWorkedSeconds(
+    employee,
+    nowMs,
+    todayDateKey,
+    fallbackStartMs
+  );
+  const liveTotalMinutes = Math.floor(liveWorked.totalSeconds / 60);
 
   const empEvents = sortAttendanceEventsDesc(
     events.filter((e) => e.employeeId === employee.id)
@@ -154,7 +170,7 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
           <header className="flex items-start justify-between gap-gutter-sm">
             <div>
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                Lun 7 dic 2026 • America/Bogota
+                {dayHeaderLabel} • America/Bogota
               </p>
               <p className="font-mono text-mono-lg text-light-on-surface tabular-nums mt-gutter-xs">
                 {clockLabel}
@@ -180,9 +196,26 @@ export function EmployeePunchView({ employee }: EmployeePunchViewProps) {
 
           <div className="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
             <div className="rounded bg-light-surface-container-low p-gutter-sm">
-              <p className="font-body text-body-sm text-light-on-surface-variant">Tiempo hoy</p>
+              <div className="flex items-center justify-between gap-1">
+                <p className="font-body text-body-sm text-light-on-surface-variant">Tiempo hoy</p>
+                {liveWorked.isRunning && (
+                  <span className="inline-flex items-center gap-1 font-body text-[11px] font-semibold text-success">
+                    <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" aria-hidden="true" />
+                    En curso
+                  </span>
+                )}
+              </div>
               <p className="font-mono text-mono-md text-light-on-surface tabular-nums mt-gutter-xs">
-                {formatMinutesAsHours(employee.hoursTodayMinutes)}
+                {liveWorked.isRunning
+                  ? formatElapsedClock(liveWorked.totalSeconds)
+                  : formatMinutesAsHours(liveWorked.completedMinutes)}
+              </p>
+              <p className="font-body text-[11px] text-light-on-surface-variant mt-0.5 tabular-nums">
+                {liveWorked.isRunning
+                  ? `Acumulado: ${formatMinutesAsHours(liveTotalMinutes)}`
+                  : liveWorked.completedMinutes > 0
+                  ? 'Jornada registrada hoy'
+                  : 'Sin horas registradas hoy'}
               </p>
             </div>
             <div className="rounded bg-light-surface-container-low p-gutter-sm">

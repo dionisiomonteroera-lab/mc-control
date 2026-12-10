@@ -104,6 +104,8 @@
         "projectLabel": { "type": "string", "maxLength": 140 },
         "lastEventTime": { "type": "string", "maxLength": 40 },
         "hoursTodayMinutes": { "type": "number" },
+        "shiftStartedAtMs": { "type": "number" },
+        "shiftDateKey": { "type": "string", "maxLength": 20 },
         "breaksTakenToday": { "type": "number" },
         "inBreak": { "type": "boolean" },
         "breakStartedAtMs": { "type": "number" },

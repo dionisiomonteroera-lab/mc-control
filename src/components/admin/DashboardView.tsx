@@ -2,6 +2,13 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { formatMinutesAsHours, useAppStore } from '../../store/appStore';
 import { AdminSection, Employee } from '../../types';
+import {
+  calculateLiveWorkedSeconds,
+  findOpenShiftStartMs,
+  formatElapsedClock,
+  getColombiaDateKey,
+  isEmployeeShiftOpen,
+} from '../../utils/attendanceState';
 
 interface DashboardViewProps {
   onNavigate: (section: AdminSection) => void;
@@ -13,6 +20,7 @@ type StatusFilter = 'all' | 'taller' | 'exterior' | 'ausente';
 export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewProps) {
   const {
     employees,
+    events,
     observations,
     projects,
     overtimeRequests,
@@ -20,6 +28,7 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
     regenerateQrToken,
     seedDemoData,
   } = useAppStore();
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [qrOpen, setQrOpen] = useState(false);
@@ -63,6 +72,22 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
     setTimeout(cleanup, 1500);
   };
 
+  useEffect(() => {
+    const hasOpen = employees.some((e) => isEmployeeShiftOpen(e.attendanceStatus));
+    if (!hasOpen) return;
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [employees]);
+
+  const todayDateKey = getColombiaDateKey(new Date(nowMs));
+  const getEmpLive = (emp: Employee) =>
+    calculateLiveWorkedSeconds(
+      emp,
+      nowMs,
+      todayDateKey,
+      findOpenShiftStartMs(events, emp.id)
+    );
+
   const totalEmployees = employees.length;
   const activeTodayCount = employees.filter(
     (e) => e.attendanceStatus !== 'Ausente' && e.status === 'Activo'
@@ -73,7 +98,10 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
     (e) => e.attendanceStatus === 'En turno' || e.attendanceStatus === 'Pausa activa'
   ).length;
   const externalCount = employees.filter((e) => e.attendanceStatus === 'Exterior').length;
-  const totalMinutesToday = employees.reduce((acc, e) => acc + e.hoursTodayMinutes, 0);
+  const totalMinutesToday = employees.reduce(
+    (acc, e) => acc + Math.floor(getEmpLive(e).totalSeconds / 60),
+    0
+  );
   const breaksDone = employees.reduce((acc, e) => acc + e.breaksTakenToday, 0);
   const activeBreaksNow = employees.filter((e) => e.inBreak).length;
   const pendingReportsCount = overtimeRequests.filter((o) => o.status === 'Pendiente').length;
@@ -388,36 +416,47 @@ export function DashboardView({ onNavigate, onSelectEmployee }: DashboardViewPro
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
-                {filteredEmployees.map((emp) => (
-                  <tr
-                    key={emp.id}
-                    onClick={() => {
-                      onSelectEmployee(emp.id);
-                      onNavigate('empleados');
-                    }}
-                    className="hover:bg-light-surface-container-low transition-colors duration-150 cursor-pointer"
-                  >
-                    <td className="px-3 py-3">
-                      <p className="font-body text-label-lg text-light-on-surface">{emp.shortName}</p>
-                      <p className="font-body text-body-sm text-light-on-surface-variant">
-                        {emp.sessionLabel}
-                      </p>
-                    </td>
-                    <td className="px-3 py-3">{renderStatusBadge(emp)}</td>
-                    <td className="px-3 py-3">
-                      <p className="font-body text-body-md text-light-on-surface">{emp.methodLabel}</p>
-                      <p className="font-body text-body-sm text-light-on-surface-variant">
-                        {emp.projectLabel}
-                      </p>
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                      {emp.lastEventTime}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                      {formatMinutesAsHours(emp.hoursTodayMinutes)}
-                    </td>
-                  </tr>
-                ))}
+                {filteredEmployees.map((emp) => {
+                  const empLive = getEmpLive(emp);
+                  return (
+                    <tr
+                      key={emp.id}
+                      onClick={() => {
+                        onSelectEmployee(emp.id);
+                        onNavigate('empleados');
+                      }}
+                      className="hover:bg-light-surface-container-low transition-colors duration-150 cursor-pointer"
+                    >
+                      <td className="px-3 py-3">
+                        <p className="font-body text-label-lg text-light-on-surface">{emp.shortName}</p>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          {emp.sessionLabel}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3">{renderStatusBadge(emp)}</td>
+                      <td className="px-3 py-3">
+                        <p className="font-body text-body-md text-light-on-surface">{emp.methodLabel}</p>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          {emp.projectLabel}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
+                        {emp.lastEventTime}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-mono-sm tabular-nums">
+                        {empLive.isRunning ? (
+                          <span className="text-success font-semibold">
+                            {formatElapsedClock(empLive.totalSeconds)}
+                          </span>
+                        ) : (
+                          <span className="text-light-on-surface">
+                            {formatMinutesAsHours(empLive.completedMinutes)}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
                 {filteredEmployees.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center font-body text-body-md text-light-on-surface-variant">

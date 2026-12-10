@@ -22,6 +22,13 @@ import {
   RECENT_WEEK_PRESETS,
   shiftIsoWeek,
 } from '../../utils/weekReports';
+import {
+  calculateLiveWorkedSeconds,
+  findOpenShiftStartMs,
+  formatElapsedClock,
+  getColombiaDateKey,
+  isEmployeeShiftOpen,
+} from '../../utils/attendanceState';
 
 export function AttendanceView() {
   const { events, observations, employees } = useAppStore();
@@ -288,15 +295,21 @@ export function ProjectsView() {
 }
 
 export function ActiveBreaksView() {
-  const { employees, schedule } = useAppStore();
+  const { employees, events, schedule } = useAppStore();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    const hasActive = employees.some((e) => e.inBreak && typeof e.breakEndsAtMs === 'number');
+    const hasActive = employees.some(
+      (e) =>
+        (e.inBreak && typeof e.breakEndsAtMs === 'number') ||
+        isEmployeeShiftOpen(e.attendanceStatus)
+    );
     if (!hasActive) return;
     const id = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(id);
   }, [employees]);
+
+  const todayDateKey = getColombiaDateKey(new Date(nowMs));
 
   const winMin = schedule.breakWindowMin || 10;
   const durMin = schedule.breakDurationMin || 10;
@@ -370,7 +383,17 @@ export function ActiveBreaksView() {
                       {emp.breaksTakenToday} / 2
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                      {formatMinutesAsHours(emp.hoursTodayMinutes)}
+                      {(() => {
+                        const live = calculateLiveWorkedSeconds(
+                          emp,
+                          nowMs,
+                          todayDateKey,
+                          findOpenShiftStartMs(events, emp.id)
+                        );
+                        return live.isRunning
+                          ? formatElapsedClock(live.totalSeconds)
+                          : formatMinutesAsHours(live.completedMinutes);
+                      })()}
                     </td>
                   </tr>
                 );
